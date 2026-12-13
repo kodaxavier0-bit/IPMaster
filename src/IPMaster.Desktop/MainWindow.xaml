@@ -1,0 +1,193 @@
+<Window x:Class="IPMaster.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="IP MASTER – Poste de travail" Height="780" Width="1240"
+        WindowStartupLocation="CenterScreen">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="#0D2B4E" Padding="14,10">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="IP MASTER" Foreground="White" FontSize="20" FontWeight="Bold" />
+                    <TextBlock Text="  –  application de bureau" Foreground="#B9D2EA"
+                               VerticalAlignment="Center" Margin="6,2,0,0" />
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <TextBlock x:Name="UserText" Foreground="White" VerticalAlignment="Center"
+                               Margin="0,0,14,0" FontWeight="SemiBold" />
+                    <Button Content="Rafraîchir" Click="RefreshButton_Click" />
+                    <Button Content="Changer le mot de passe" Click="ChangePasswordButton_Click" />
+                    <Button Content="Se déconnecter" Click="LogoutButton_Click" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <TabControl Grid.Row="1" Margin="8" x:Name="MainTabs">
+            <TabItem Header="Tableau de bord">
+                <StackPanel Margin="24">
+                    <TextBlock Text="Vue d'ensemble" FontSize="24" FontWeight="Bold" />
+                    <TextBlock Text="Données visibles avec votre compte." Foreground="#666" Margin="0,4,0,18" />
+                    <UniformGrid Columns="4" Height="110">
+                        <Border Background="#EAF3FC" CornerRadius="8" Margin="6" Padding="14">
+                            <StackPanel>
+                                <TextBlock Text="Projets" Foreground="#555" />
+                                <TextBlock x:Name="StatProjects" FontSize="30" FontWeight="Bold" />
+                            </StackPanel>
+                        </Border>
+                        <Border Background="#EAF7EE" CornerRadius="8" Margin="6" Padding="14">
+                            <StackPanel>
+                                <TextBlock Text="Sous-réseaux" Foreground="#555" />
+                                <TextBlock x:Name="StatSubnets" FontSize="30" FontWeight="Bold" />
+                            </StackPanel>
+                        </Border>
+                        <Border Background="#FFF7E6" CornerRadius="8" Margin="6" Padding="14">
+                            <StackPanel>
+                                <TextBlock Text="Équipements" Foreground="#555" />
+                                <TextBlock x:Name="StatDevices" FontSize="30" FontWeight="Bold" />
+                            </StackPanel>
+                        </Border>
+                        <Border Background="#F3ECFB" CornerRadius="8" Margin="6" Padding="14">
+                            <StackPanel>
+                                <TextBlock Text="Adresses IP distinctes" Foreground="#555" />
+                                <TextBlock x:Name="StatIps" FontSize="30" FontWeight="Bold" />
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+                    <TextBlock x:Name="DashboardMessage" Margin="6,20,0,0" Foreground="#555"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </TabItem>
+
+            <TabItem Header="Projets">
+                <Grid Margin="6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="360" />
+                    </Grid.ColumnDefinitions>
+
+                    <DockPanel Grid.Column="0">
+                        <TextBlock DockPanel.Dock="Top" Text="Projets accessibles" FontSize="18"
+                                   FontWeight="Bold" Margin="4,4,4,8" />
+                        <DataGrid x:Name="ProjectsGrid" AutoGenerateColumns="True" IsReadOnly="True"
+                                  SelectionMode="Single" SelectionChanged="ProjectsGrid_SelectionChanged" />
+                    </DockPanel>
+
+                    <Border Grid.Column="1" BorderBrush="#D0D7E2" BorderThickness="1" CornerRadius="8"
+                            Padding="12" Margin="8,0,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Créer un projet" FontSize="18" FontWeight="Bold" />
+                            <TextBlock Text="Nom *" Margin="0,10,0,0" />
+                            <TextBox x:Name="NewProjectName" MaxLength="100" />
+                            <TextBlock Text="Réseau principal (CIDR)" Margin="0,8,0,0" />
+                            <TextBox x:Name="NewProjectNetwork" Text="192.168.10.0/24" />
+                            <TextBlock Text="Description" Margin="0,8,0,0" />
+                            <TextBox x:Name="NewProjectDescription" MaxLength="500" />
+                            <TextBlock Text="Mode" Margin="0,8,0,0" />
+                            <ComboBox x:Name="NewProjectMode" SelectedIndex="0">
+                                <ComboBoxItem Content="GREENFIELD" />
+                                <ComboBoxItem Content="BROWNFIELD" />
+                            </ComboBox>
+                            <TextBlock Text="Statut" Margin="0,8,0,0" />
+                            <ComboBox x:Name="NewProjectStatus" SelectedIndex="0">
+                                <ComboBoxItem Content="BROUILLON" />
+                                <ComboBoxItem Content="INVENTAIRE" />
+                                <ComboBoxItem Content="ACTIF" />
+                                <ComboBoxItem Content="ARCHIVE" />
+                            </ComboBox>
+                            <Button Content="Créer le projet" Click="CreateProjectButton_Click"
+                                    Margin="4,16,4,4" Height="34" Background="#1565C0"
+                                    Foreground="White" FontWeight="SemiBold" />
+                            <TextBlock Text="Détail de la sélection" FontWeight="SemiBold"
+                                       Margin="0,16,0,4" />
+                            <TextBlock x:Name="ProjectSummaryText" TextWrapping="Wrap"
+                                       Foreground="#555" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="Inventaire">
+                <Grid Margin="6">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="190" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Orientation="Horizontal">
+                        <TextBlock Text="Projet :" VerticalAlignment="Center" Margin="4,0,0,0" />
+                        <ComboBox x:Name="DeviceProjectCombo" Width="340" DisplayMemberPath="Name"
+                                  SelectionChanged="DeviceProjectCombo_SelectionChanged" />
+                        <TextBlock x:Name="InventoryInfo" VerticalAlignment="Center" Foreground="#555"
+                                   Margin="10,0,0,0" />
+                    </StackPanel>
+
+                    <DockPanel Grid.Row="1">
+                        <TextBlock DockPanel.Dock="Top" Text="Sous-réseaux" FontWeight="Bold" Margin="4" />
+                        <DataGrid x:Name="SubnetsGrid" AutoGenerateColumns="True" IsReadOnly="True" />
+                    </DockPanel>
+
+                    <DockPanel Grid.Row="2">
+                        <TextBlock DockPanel.Dock="Top" Text="Équipements" FontWeight="Bold" Margin="4" />
+                        <DataGrid x:Name="DevicesGrid" AutoGenerateColumns="True" IsReadOnly="True" />
+                    </DockPanel>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="Journal de travaux">
+                <DockPanel Margin="6">
+                    <TextBlock DockPanel.Dock="Top" Text="Journal du projet sélectionné"
+                               FontSize="18" FontWeight="Bold" Margin="4,4,4,8" />
+                    <DataGrid x:Name="JournalGrid" AutoGenerateColumns="True" IsReadOnly="True" />
+                </DockPanel>
+            </TabItem>
+
+            <TabItem Header="Comptes" x:Name="UsersTab">
+                <DockPanel Margin="6">
+                    <TextBlock DockPanel.Dock="Top" FontSize="18" FontWeight="Bold" Margin="4,4,4,8"
+                               Text="Comptes utilisateurs (administrateur uniquement)" />
+                    <DataGrid x:Name="UsersGrid" AutoGenerateColumns="True" IsReadOnly="True" />
+                </DockPanel>
+            </TabItem>
+
+            <TabItem Header="Journal d'audit" x:Name="AuditTab">
+                <Grid Margin="6">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Orientation="Horizontal">
+                        <TextBlock Text="Recherche :" VerticalAlignment="Center" Margin="4,0,0,0" />
+                        <TextBox x:Name="AuditSearch" Width="240" />
+                        <TextBlock Text="Action :" VerticalAlignment="Center" Margin="10,0,0,0" />
+                        <TextBox x:Name="AuditAction" Width="160" />
+                        <TextBlock Text="Du :" VerticalAlignment="Center" Margin="10,0,0,0" />
+                        <DatePicker x:Name="AuditFrom" Width="120" />
+                        <TextBlock Text="Au :" VerticalAlignment="Center" Margin="10,0,0,0" />
+                        <DatePicker x:Name="AuditTo" Width="120" />
+                        <Button Content="Filtrer" Click="AuditFilterButton_Click" />
+                        <Button Content="Tout afficher" Click="AuditResetButton_Click" />
+                    </StackPanel>
+
+                    <DataGrid Grid.Row="1" x:Name="AuditGrid" AutoGenerateColumns="True" IsReadOnly="True" />
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <StatusBar Grid.Row="2">
+            <StatusBarItem>
+                <TextBlock x:Name="StatusText" Text="Prêt." />
+            </StatusBarItem>
+            <StatusBarItem HorizontalAlignment="Right">
+                <TextBlock x:Name="ServerText" />
+            </StatusBarItem>
+        </StatusBar>
+    </Grid>
+</Window>

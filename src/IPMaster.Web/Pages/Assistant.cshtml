@@ -1,0 +1,216 @@
+@page
+@model AssistantModel
+@{ ViewData["Title"] = "Assistant de conception"; }
+
+<h1>Assistant de conception (greenfield)</h1>
+<p class="subtitle">
+    Décrivez un réseau neuf : l'assistant calcule les sous-réseaux en VLSM, applique une convention
+    de nommage et peut créer le projet avec ses équipements en une seule opération.
+</p>
+
+@if (Model.Error != null) { <div class="alert error">@Model.Error</div> }
+
+<form method="get" class="card">
+    <div class="row">
+        <div class="field">
+            <label for="template">Modèle de secteur</label>
+            <select id="template" name="template">
+                @foreach (var t in Model.Templates)
+                {
+                    <option value="@t.Key" selected="@(Model.SelectedTemplate == t.Key)">@t.Name — @t.Description</option>
+                }
+            </select>
+        </div>
+        <div class="field" style="align-self:flex-end">
+            <button class="btn secondary" type="submit">Charger le modèle</button>
+        </div>
+    </div>
+    <p class="muted">Le modèle remplit les services et les volumes ; vous pouvez tout ajuster avant l'aperçu.</p>
+</form>
+
+<form method="post" class="card">
+    <h2>Paramètres du réseau</h2>
+    <div class="row">
+        <div class="field">
+            <label>Nom du projet *</label>
+            <input type="text" name="ProjectName" value="@Model.ProjectName" maxlength="100" required />
+        </div>
+        <div class="field">
+            <label>Adresse réseau de départ *</label>
+            <input type="text" name="NetworkAddress" value="@Model.NetworkAddress" placeholder="192.168.0.0" maxlength="15" required />
+        </div>
+        <div class="field">
+            <label>Préfixe CIDR *</label>
+            <input type="number" name="Prefix" value="@Model.Prefix" min="0" max="32" required />
+        </div>
+        <div class="field">
+            <label>Offset de départ (hôtes ignorés)</label>
+            <input type="number" name="StartOffset" value="@Model.StartOffset" min="0" max="65535" />
+        </div>
+    </div>
+    <div class="field">
+        <label>Description</label>
+        <input type="text" name="Description" value="@Model.Description" maxlength="500" />
+    </div>
+    <div class="row">
+        <div class="field">
+            <label>Convention de nommage *</label>
+            <input type="text" name="NamingPattern" value="@Model.NamingPattern" maxlength="100" required />
+            <div class="muted">Jetons obligatoires : {TYPE} et {NNN}. Exemple : {SERVICE}-{TYPE}-{NNN}.</div>
+        </div>
+        <div class="field" style="align-self:flex-end">
+            <label style="display:flex;align-items:center;gap:8px;margin:0">
+                <input type="checkbox" name="ReserveGateway" value="true" checked="@Model.ReserveGateway" style="width:auto" />
+                Réserver la première adresse pour la passerelle
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;margin:8px 0 0">
+                <input type="checkbox" name="SkeletonOnly" value="true" checked="@Model.SkeletonOnly" style="width:auto" />
+                Créer seulement le squelette (sous-réseaux + passerelles)
+            </label>
+        </div>
+    </div>
+
+    <h2>Services et volumes</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Service</th><th>Code</th><th>Postes</th><th>Serveurs</th>
+                    <th>Imprimantes</th><th>Bornes Wi-Fi</th><th>Passerelle</th>
+                </tr>
+            </thead>
+            <tbody id="services-body">
+                @for (var i = 0; i < Model.Services.Count; i++)
+                {
+                    <tr>
+                        <td><input type="text" name="Services[@i].Name" value="@Model.Services[i].Name" maxlength="100" /></td>
+                        <td><input type="text" name="Services[@i].Code" value="@Model.Services[i].Code" maxlength="12" style="width:90px" /></td>
+                        <td><input type="number" name="Services[@i].Desktops" value="@Model.Services[i].Desktops" min="0" max="10000" style="width:90px" /></td>
+                        <td><input type="number" name="Services[@i].Servers" value="@Model.Services[i].Servers" min="0" max="10000" style="width:90px" /></td>
+                        <td><input type="number" name="Services[@i].Printers" value="@Model.Services[i].Printers" min="0" max="10000" style="width:90px" /></td>
+                        <td><input type="number" name="Services[@i].AccessPoints" value="@Model.Services[i].AccessPoints" min="0" max="10000" style="width:90px" /></td>
+                        <td>
+                            <select name="Services[@i].NeedGateway">
+                                <option value="true" selected="@(Model.Services[i].NeedGateway)">Oui</option>
+                                <option value="false" selected="@(!Model.Services[i].NeedGateway)">Non</option>
+                            </select>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="actions">
+        <button class="btn secondary" type="button" id="add-service">Ajouter un service</button>
+        <button class="btn secondary" type="submit" asp-page-handler="Preview">Aperçu du plan</button>
+        <button class="btn" type="submit" asp-page-handler="Generate">Générer le projet</button>
+    </div>
+    <p class="muted">La génération est limitée à 5000 équipements. Les lignes dont le nom est vide sont ignorées.</p>
+</form>
+
+<script>
+    (function () {
+        let next = @Model.Services.Count;
+        const body = document.getElementById('services-body');
+        document.getElementById('add-service').addEventListener('click', function () {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td><input type="text" name="Services[__i__].Name" maxlength="100" /></td>
+                <td><input type="text" name="Services[__i__].Code" maxlength="12" style="width:90px" /></td>
+                <td><input type="number" name="Services[__i__].Desktops" value="0" min="0" max="10000" style="width:90px" /></td>
+                <td><input type="number" name="Services[__i__].Servers" value="0" min="0" max="10000" style="width:90px" /></td>
+                <td><input type="number" name="Services[__i__].Printers" value="0" min="0" max="10000" style="width:90px" /></td>
+                <td><input type="number" name="Services[__i__].AccessPoints" value="0" min="0" max="10000" style="width:90px" /></td>
+                <td>
+                    <select name="Services[__i__].NeedGateway">
+                        <option value="true">Oui</option>
+                        <option value="false">Non</option>
+                    </select>
+                </td>`.replaceAll('__i__', String(next));
+            body.appendChild(row);
+            next++;
+        });
+    })();
+</script>
+
+@if (Model.Preview is { } p)
+{
+    <div class="card">
+        <div class="card-head">
+            <h2>Aperçu du plan</h2>
+            @if (p.Ok)
+            {
+                <span class="badge ok">@p.Subnets.Count sous-réseaux · @p.Devices.Count équipements</span>
+            }
+            else
+            {
+                <span class="badge danger">Erreur</span>
+            }
+        </div>
+
+        @if (!p.Ok)
+        {
+            <div class="alert error">@p.Error</div>
+        }
+        else
+        {
+            <p class="muted">
+                Réseau principal : <span class="mono">@p.MainNetwork</span> ·
+                capacité utile : @p.TotalCapacity adresses · utilisées : @p.UsedAddresses
+            </p>
+            @if (p.Warnings.Count > 0)
+            {
+                <div class="alert warn">
+                    <ul>@foreach (var w in p.Warnings) { <li>@w</li> }</ul>
+                </div>
+            }
+
+            <h3>Sous-réseaux</h3>
+            <div class="table-wrap">
+                <table>
+                    <tr><th>Service</th><th>Code</th><th>Réseau</th><th>Masque</th><th>Plage utile</th><th>Hôtes requis</th><th>Capacité</th></tr>
+                    @foreach (var s in p.Subnets)
+                    {
+                        <tr>
+                            <td>@s.Name</td>
+                            <td class="mono">@s.Code</td>
+                            <td class="mono">@s.NetworkAddress/@s.Prefix</td>
+                            <td class="mono">@s.Mask</td>
+                            <td class="mono">@s.FirstUsable – @s.LastUsable</td>
+                            <td>@s.HostsRequired</td>
+                            <td>@s.HostsAvailable</td>
+                        </tr>
+                    }
+                </table>
+            </div>
+
+            <h3>Équipements à créer (@p.Devices.Count)</h3>
+            @if (p.Devices.Count == 0)
+            {
+                <p class="muted">Aucun équipement : le mode squelette ne crée que les passerelles.</p>
+            }
+            else
+            {
+                <div class="table-wrap" style="max-height:420px;overflow:auto">
+                    <table>
+                        <tr><th>Nom</th><th>Adresse IP</th><th>Type</th><th>Service</th><th>Rôle</th></tr>
+                        @foreach (var d in p.Devices)
+                        {
+                            <tr>
+                                <td class="mono">@d.Name</td>
+                                <td class="mono">@d.IpAddress</td>
+                                <td>@d.DeviceType</td>
+                                <td>@d.ServiceName</td>
+                                <td>@d.Role</td>
+                            </tr>
+                        }
+                    </table>
+                </div>
+            }
+
+            <div class="actions" style="margin-top:16px">
+                <a class="btn secondary" asp-page="/Projets/Index">Retour aux projets</a>
+            </div>
+        }
+    </div>
+}

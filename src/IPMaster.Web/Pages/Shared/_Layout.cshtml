@@ -1,0 +1,160 @@
+@inject IPMaster.Web.Services.NetworkInfoService NetInfo
+@inject IPMaster.Web.Services.NetworkOptions NetOptions
+@inject IPMaster.Web.Services.CurrentUserService CurrentUser
+@{
+    var current = ViewContext.RouteData.Values["page"]?.ToString() ?? "";
+    string Active(string prefix) => current.StartsWith(prefix) ? "active" : "";
+    var tcpUp = NetInfo.TcpRunning;
+    var isAuth = CurrentUser.IsAuthenticated;
+    var mustChange = User.FindFirst("must_change_password")?.Value == "1";
+}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b2a5b" />
+    <meta name="description" content="IP MASTER – conception, calcul et gestion des plans d'adressage IPv4. Serveur C# et clients réseau." />
+    <title>@ViewData["Title"] – IP MASTER</title>
+    <link rel="manifest" href="~/manifest.webmanifest" />
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="~/icons/icon-192.png" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-calculator" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="8.01" y2="10"/><line x1="12" y1="10" x2="12.01" y2="10"/><line x1="16" y1="10" x2="16.01" y2="10"/><line x1="8" y1="14" x2="8.01" y2="14"/><line x1="12" y1="14" x2="12.01" y2="14"/><line x1="16" y1="14" x2="16.01" y2="14"/><line x1="8" y1="18" x2="16" y2="18"/></symbol>
+    <symbol id="i-subnet" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="19" r="2.2"/><circle cx="12" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/><path d="M12 7.2V12M5 16.8V14h14v2.8M12 12v4.8"/></symbol>
+    <symbol id="i-devices" viewBox="0 0 24 24"><rect x="2" y="4" width="14" height="10" rx="2"/><path d="M6 18h6"/><path d="M9 14v4"/><rect x="17" y="8" width="5" height="12" rx="1.5"/><path d="M19 17h1"/></symbol>
+    <symbol id="i-projects" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-reports" viewBox="0 0 24 24"><path d="M6 2h8l4 4v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a15 15 0 0 1 4 9 15 15 0 0 1-4 9 15 15 0 0 1-4-9 15 15 0 0 1 4-9z"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><line x1="7" y1="6.5" x2="7.01" y2="6.5"/><line x1="7" y1="17.5" x2="7.01" y2="17.5"/><line x1="11" y1="6.5" x2="17" y2="6.5"/><line x1="11" y1="17.5" x2="17" y2="17.5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="12" y1="8" x2="12.01" y2="8"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><path d="M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.5 13.5a4.5 4.5 0 0 0 6.4 0l2.1-2.1a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M13.5 10.5a4.5 4.5 0 0 0-6.4 0l-2.1 2.1a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></symbol>
+</svg>
+
+<div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+        <a class="brand" asp-page="/Index">
+            <span class="logo">IP</span>
+            <span class="brand-text"><strong>IP MASTER</strong><small>Plans d'adressage IPv4</small></span>
+        </a>
+
+        <nav class="nav" aria-label="Navigation principale">
+            <span class="nav-label">Pilotage</span>
+            <a class="@(current == "/Index" ? "active" : "")" asp-page="/Index"><svg class="nav-ico"><use href="#i-dashboard"/></svg><span>Tableau de bord</span></a>
+            <a class="@Active("/Compte/MesAcces")" asp-page="/Compte/MesAcces"><svg class="nav-ico"><use href="#i-link"/></svg><span>Mes accès</span></a>
+
+            <span class="nav-label">Outils réseau</span>
+            <a class="@Active("/Calculateur")" asp-page="/Calculateur"><svg class="nav-ico"><use href="#i-calculator"/></svg><span>Calculateur IPv4</span></a>
+            <a class="@Active("/Subnetting")" asp-page="/Subnetting"><svg class="nav-ico"><use href="#i-subnet"/></svg><span>Planificateur</span></a>
+            <a class="@Active("/Equipements")" asp-page="/Equipements/Index"><svg class="nav-ico"><use href="#i-devices"/></svg><span>Équipements</span></a>
+            <a class="@Active("/Assistant")" asp-page="/Assistant"><svg class="nav-ico"><use href="#i-server"/></svg><span>Assistant conception</span></a>
+            <a class="@Active("/Import")" asp-page="/Import"><svg class="nav-ico"><use href="#i-projects"/></svg><span>Reprise / import</span></a>
+
+            <span class="nav-label">Gestion</span>
+            <a class="@Active("/Projets")" asp-page="/Projets/Index"><svg class="nav-ico"><use href="#i-projects"/></svg><span>Projets</span></a>
+            <a class="@Active("/Journal")" asp-page="/Journal"><svg class="nav-ico"><use href="#i-clock"/></svg><span>Journal de travaux</span></a>
+            <a class="@Active("/Rapports")" asp-page="/Rapports"><svg class="nav-ico"><use href="#i-reports"/></svg><span>Rapports PDF</span></a>
+
+            <span class="nav-label">Système</span>
+            <a class="@Active("/Connexion")" asp-page="/Connexion"><svg class="nav-ico"><use href="#i-link"/></svg><span>Connexion mobile</span></a>
+            <a class="@Active("/Reseau")" asp-page="/Reseau"><svg class="nav-ico"><use href="#i-globe"/></svg><span>Réseau &amp; clients</span></a>
+            @if (CurrentUser.IsAdmin)
+            {
+                <a class="@Active("/Audit")" asp-page="/Audit"><svg class="nav-ico"><use href="#i-info"/></svg><span>Journal d'audit</span></a>
+                <a class="@Active("/Compte/Utilisateurs")" asp-page="/Compte/Utilisateurs"><svg class="nav-ico"><use href="#i-server"/></svg><span>Comptes</span></a>
+            }
+            <a class="@Active("/About")" asp-page="/About"><svg class="nav-ico"><use href="#i-info"/></svg><span>À propos</span></a>
+        </nav>
+
+        <div class="sidebar-foot">
+            @if (isAuth)
+            {
+                <div class="server-tile" style="margin-bottom:10px">
+                    <span class="server-state">
+                        <span class="dot on"></span>
+                        <span>@CurrentUser.DisplayName</span>
+                    </span>
+                    <span class="server-endpoint mono">@CurrentUser.Email</span>
+                    <span class="server-link">
+                        <a asp-page="/Compte/Index">Mon compte</a> ·
+                        <a asp-page="/Compte/Deconnexion">Déconnexion</a>
+                    </span>
+                </div>
+            }
+            <a class="server-tile" asp-page="/Reseau" title="État du serveur et adresses de connexion">
+                <span class="server-state">
+                    <span class="dot @(tcpUp ? "on" : "off")"></span>
+                    <span>@(tcpUp ? "Serveur en ligne" : "Serveur TCP arrêté")</span>
+                </span>
+                <span class="server-endpoint mono">@NetInfo.PrimaryAddress:@NetOptions.TcpPort</span>
+                <span class="server-link">Voir les adresses <svg class="tiny-ico"><use href="#i-arrow"/></svg></span>
+            </a>
+        </div>
+    </aside>
+
+    <div class="backdrop" id="backdrop"></div>
+
+    <div class="page">
+        <header class="topbar">
+            <button class="icon-btn menu-toggle" id="menuToggle" type="button" aria-label="Ouvrir le menu">
+                <svg><use href="#i-menu"/></svg>
+            </button>
+            <div class="topbar-brand">
+                <span class="logo small">IP</span>
+                <span>IP MASTER</span>
+            </div>
+            <div class="topbar-spacer"></div>
+            <a class="status-chip" asp-page="/Reseau" title="État du serveur">
+                <span class="dot @(tcpUp ? "on" : "off")"></span>
+                <span class="status-text">TCP @NetOptions.TcpPort</span>
+                <span class="status-clients">@NetInfo.ConnectedClients client(s)</span>
+            </a>
+            <a class="icon-btn" asp-page="/Reseau" title="Réseau">
+                <svg><use href="#i-globe"/></svg>
+            </a>
+            @if (isAuth)
+            {
+                <a class="status-chip" asp-page="/Compte/Index" title="Mon compte">
+                    <span class="dot on"></span>
+                    <span class="status-text">@CurrentUser.DisplayName</span>
+                </a>
+            }
+        </header>
+
+        <main class="content">
+            @if (mustChange && current != "/Compte/Index")
+            {
+                <div class="alert warn" role="alert">
+                    Vous utilisez un mot de passe provisoire.
+                    <a asp-page="/Compte/Index" asp-route-mustChange="true"><strong>Changer mon mot de passe</strong></a>
+                </div>
+            }
+            @if (TempData["Msg"] is string msg)
+            {
+                <div class="alert ok" role="status">@msg</div>
+            }
+            @if (TempData["Err"] is string err)
+            {
+                <div class="alert error" role="alert">@err</div>
+            }
+            @RenderBody()
+        </main>
+
+        <footer class="footer">
+            <span>IP MASTER · C# / .NET 8 · serveur TCP @NetOptions.TcpPort</span>
+            <span class="muted">@NetInfo.MachineName · @DateTime.Now.ToString("dd/MM/yyyy HH:mm")</span>
+        </footer>
+    </div>
+</div>
+
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,269 @@
+@page
+@model ReseauModel
+@{
+    ViewData["Title"] = "Réseau & client-serveur";
+}
+
+<section class="hero">
+    <div class="hero-main">
+        <span class="eyebrow">ARCHITECTURE CLIENT-SERVEUR</span>
+        <h1>Un serveur, plusieurs postes connectés</h1>
+        <p>
+            IP MASTER fonctionne en C# avec un serveur central (cette machine) et des clients
+            qui s'y connectent par <strong>adresse IP + port</strong> : autre PC, téléphone ou tablette.
+        </p>
+        <div class="hero-actions">
+            <a class="btn" asp-page="/Connexion">Connecter un téléphone / un PC</a>
+            <a class="btn secondary" href="/api/ping" target="_blank" rel="noopener">Tester l'API REST</a>
+            <a class="btn secondary" href="#connexion">Guide de connexion</a>
+        </div>
+    </div>
+    <div class="hero-status">
+        <div class="hero-status-row">
+            <span class="dot @(Model.Info.TcpRunning ? "on" : "off")"></span>
+            <span>Serveur TCP</span>
+            <strong>@(Model.Info.TcpRunning ? "EN ÉCOUTE" : "ARRÊTÉ")</strong>
+        </div>
+        <div class="hero-status-row">
+            <span class="dot on"></span>
+            <span>Interface web / API</span>
+            <strong>PORT @Model.Options.HttpPort</strong>
+        </div>
+        <div class="hero-status-row">
+            <span class="dot @(Model.Info.ConnectedClients > 0 ? "on" : "idle")"></span>
+            <span>Clients connectés</span>
+            <strong>@Model.Info.ConnectedClients / @Model.Options.MaxClients</strong>
+        </div>
+        <div class="hero-machine">
+            <span>@Model.Info.MachineName</span>
+            <span class="muted">@Model.Info.OperatingSystem</span>
+        </div>
+    </div>
+</section>
+
+<div class="grid stats">
+    <div class="stat">
+        <div class="stat-ico">@Html.Raw("<svg><use href=\"#i-globe\"></use></svg>")</div>
+        <div class="n">@Model.Options.HttpPort</div>
+        <div class="l">Port HTTP / API REST</div>
+    </div>
+    <div class="stat">
+        <div class="stat-ico">@Html.Raw("<svg><use href=\"#i-server\"></use></svg>")</div>
+        <div class="n">@Model.Options.TcpPort</div>
+        <div class="l">Port TCP du client C#</div>
+    </div>
+    <div class="stat">
+        <div class="stat-ico">@Html.Raw("<svg><use href=\"#i-devices\"></use></svg>")</div>
+        <div class="n">@Model.Info.ConnectedClients</div>
+        <div class="l">Clients TCP connectés</div>
+    </div>
+    <div class="stat">
+        <div class="stat-ico">@Html.Raw("<svg><use href=\"#i-clock\"></use></svg>")</div>
+        <div class="n small-n">@Model.Info.StartedAt.ToString("HH:mm")</div>
+        <div class="l">Démarré aujourd'hui</div>
+    </div>
+</div>
+
+<div class="grid two">
+    <div class="card">
+        <div class="card-head">
+            <h2>Adresses de connexion</h2>
+            <span class="badge">Serveur</span>
+        </div>
+        <p class="muted">Utilisez ces adresses depuis un autre poste du même réseau Wi-Fi / LAN.</p>
+
+        <div class="copy-list">
+            @foreach (var address in Model.Info.LocalAddresses)
+            {
+                <div class="copy-row">
+                    <div>
+                        <span class="copy-label">Navigateur / téléphone</span>
+                        <span class="mono copy-value">http://@address:@Model.Options.HttpPort</span>
+                    </div>
+                    <button class="btn small secondary" type="button" data-copy="http://@address:@Model.Options.HttpPort">Copier</button>
+                </div>
+                <div class="copy-row">
+                    <div>
+                        <span class="copy-label">Client C# (TCP)</span>
+                        <span class="mono copy-value">@address:@Model.Options.TcpPort</span>
+                    </div>
+                    <button class="btn small secondary" type="button" data-copy="@address:@Model.Options.TcpPort">Copier</button>
+                </div>
+            }
+        </div>
+
+        <div class="api-callout">
+            <div>
+                <span class="copy-label">API REST (navigateur, mobile)</span>
+                <span class="mono">http://@Model.PrimaryAddress:@Model.Options.HttpPort/api/ping</span>
+            </div>
+            <a class="btn small secondary" href="/api/ping" target="_blank" rel="noopener">Ouvrir</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-head">
+            <h2>Tester le serveur TCP</h2>
+            <span class="badge">Diagnostic</span>
+        </div>
+        <p class="muted">
+            Ce test ouvre une vraie connexion TCP sur <span class="mono">127.0.0.1:@Model.Options.TcpPort</span>,
+            envoie une commande <span class="mono">PING</span> et vérifie la réponse JSON du serveur.
+        </p>
+        <form method="post">
+            <button class="btn" type="submit" asp-page-handler="TestTcp">Lancer le test TCP</button>
+        </form>
+
+        <hr class="sep" />
+
+        <h3>Configuration actuelle</h3>
+        <div class="kv">
+            <div><span>HTTP</span><strong>@Model.Options.HttpPort</strong></div>
+            <div><span>TCP</span><strong>@Model.Options.TcpPort</strong></div>
+            <div><span>Clients max.</span><strong>@Model.Options.MaxClients</strong></div>
+            <div><span>Clé d'accès</span><strong>@(string.IsNullOrWhiteSpace(Model.Options.AccessKey) ? "désactivée" : "activée")</strong></div>
+        </div>
+        <p class="muted">Modifiable dans <span class="mono">appsettings.json</span>, section <span class="mono">Network</span>.</p>
+    </div>
+</div>
+
+<div class="card" id="connexion">
+    <div class="card-head">
+        <h2>Connecter un autre poste</h2>
+        <span class="badge">Pas à pas</span>
+    </div>
+
+    <div class="steps">
+        <div class="step">
+            <span class="step-n">1</span>
+            <div>
+                <h3>Démarrer le serveur sur la machine principale</h3>
+                <p>Double-cliquez sur <span class="mono">run-serveur.bat</span>. La console affiche les adresses LAN et les deux ports.</p>
+            </div>
+        </div>
+        <div class="step">
+            <span class="step-n">2</span>
+            <div>
+                <h3>Autoriser les ports dans le pare-feu (une fois)</h3>
+                <p>Dans PowerShell <strong>en administrateur</strong> :</p>
+                <pre class="code">New-NetFirewallRule -DisplayName "IP MASTER" -Direction Inbound -LocalPort @Model.Options.HttpPort,@Model.Options.TcpPort -Protocol TCP -Action Allow</pre>
+            </div>
+        </div>
+        <div class="step">
+            <span class="step-n">3</span>
+            <div>
+                <h3>Choisir le client</h3>
+                <div class="grid two tight">
+                    <div class="mini-card">
+                        <h4>PC → PC (client console C#)</h4>
+                        <p>Sur le second PC, lancez :</p>
+                        <pre class="code">run-client.bat @Model.PrimaryAddress @Model.Options.TcpPort</pre>
+                        <p>Le client demande l'IP et le port, puis propose PING, calcul IPv4, projets, sous-réseaux et équipements.</p>
+                    </div>
+                    <div class="mini-card">
+                        <h4>Téléphone → PC (client web / PWA)</h4>
+                        <p>Sur le téléphone, connecté au même Wi-Fi, ouvrez :</p>
+                        <pre class="code">http://@Model.PrimaryAddress:@Model.Options.HttpPort</pre>
+                        <p>L'interface est responsive et peut être installée sur l'écran d'accueil (PWA).</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="step">
+            <span class="step-n">4</span>
+            <div>
+                <h3>Téléphone ↔ téléphone</h3>
+                <p>
+                    Les deux téléphones peuvent utiliser IP MASTER en même temps : ils se connectent
+                    au serveur (PC ou poste .NET) par l'URL HTTP et voient les mêmes projets, sous-réseaux
+                    et équipements. Le serveur est l'élément central qui évite les problèmes de synchronisation.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model.IsAdmin)
+{
+<div class="grid two">
+    <div class="card">
+        <div class="card-head">
+            <h2>Clients connectés</h2>
+            <span class="badge">@Model.Clients.Count</span>
+        </div>
+        @if (Model.Clients.Count == 0)
+        {
+            <p class="muted">Aucun client TCP pour le moment. Lancez <span class="mono">run-client.bat</span> ou le test ci-dessus.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table>
+                    <tr><th>Client</th><th>Adresse distante</th><th>Connecté depuis</th></tr>
+                    @foreach (var c in Model.Clients)
+                    {
+                        <tr><td class="mono">@c.Id</td><td class="mono">@c.Remote</td><td>@c.Since.ToString("HH:mm:ss")</td></tr>
+                    }
+                </table>
+            </div>
+        }
+    </div>
+
+    <div class="card">
+        <div class="card-head">
+            <h2>Journal réseau</h2>
+            <span class="badge">Temps réel</span>
+        </div>
+        @if (Model.Events.Count == 0)
+        {
+            <p class="muted">Aucun événement réseau.</p>
+        }
+        else
+        {
+            <ul class="event-list">
+                @foreach (var e in Model.Events)
+                {
+                    <li>
+                        <span class="event-dot @e.Kind"></span>
+                        <span class="event-time mono">@e.At.ToString("HH:mm:ss")</span>
+                        <span>@e.Message</span>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+</div>
+}
+else
+{
+    <div class="card">
+        <p class="muted">La liste des clients connectés et le journal réseau sont réservés à l'administrateur.</p>
+    </div>
+}
+
+<div class="card">
+    <div class="card-head">
+        <h2>Protocole TCP</h2>
+        <span class="badge">JSON ligne par ligne</span>
+    </div>
+    <p class="muted">
+        Le client envoie une requête JSON sur une ligne, le serveur répond sur une ligne.
+        Le port est configurable ; les commandes disponibles sont :
+    </p>
+    <div class="command-grid">
+        <div><span class="mono">PING</span><small>Vérifier la connexion</small></div>
+        <div><span class="mono">INFO</span><small>Machine, ports, adresses LAN</small></div>
+        <div><span class="mono">STATS</span><small>Compteurs du tableau de bord</small></div>
+        <div><span class="mono">CALC</span><small>Calcul IPv4</small></div>
+        <div><span class="mono">PROJECTS</span><small>Liste des projets</small></div>
+        <div><span class="mono">SUBNETS</span><small>Sous-réseaux d'un projet</small></div>
+        <div><span class="mono">DEVICES</span><small>Équipements d'un projet</small></div>
+        <div><span class="mono">HELP</span><small>Aide du protocole</small></div>
+    </div>
+    <details class="details">
+        <summary>Voir un exemple de requête / réponse</summary>
+        <pre class="code">{"type":"CALC","ip":"192.168.1.0","prefix":24}
+
+{"ok":true,"command":"CALC","message":null,"data":{"network":"192.168.1.0","mask":"255.255.255.0","broadcast":"192.168.1.255","usableHosts":254}}</pre>
+    </details>
+</div>

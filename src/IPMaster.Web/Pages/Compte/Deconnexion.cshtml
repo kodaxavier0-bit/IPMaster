@@ -1,0 +1,11 @@
+@page
+@model IPMaster.Web.Pages.Compte.DeconnexionModel
+@{ ViewData["Title"] = "Déconnexion"; }
+<div class="card">
+    <h1>Déconnexion</h1>
+    <p>Vous êtes sur le point de fermer votre session.</p>
+    <form method="post">
+        <button class="btn" type="submit">Se déconnecter</button>
+        <a class="btn secondary" asp-page="/Index">Retour au tableau de bord</a>
+    </form>
+</div>

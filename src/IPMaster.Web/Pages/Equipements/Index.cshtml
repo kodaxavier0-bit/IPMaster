@@ -1,0 +1,265 @@
+@page
+@model IPMaster.Web.Pages.Equipements.IndexModel
+@{ ViewData["Title"] = "Gestion des équipements"; }
+
+<h1>Gestion des équipements</h1>
+<p class="subtitle">Inventaire des adresses IP, avec données partielles, provenance et vérification terrain. Les doublons sont contrôlés sur les équipements actifs du projet.</p>
+
+@if (Model.Projects.Count == 0)
+{
+    <div class="card">
+        <p>Aucun projet accessible. Créez un projet pour pouvoir enregistrer des équipements.</p>
+        <a class="btn" asp-page="/Projets/Index">Créer un projet</a>
+    </div>
+    return;
+}
+
+@if (Model.Error != null) { <div class="alert error">@Model.Error</div> }
+
+<form method="get" class="card">
+    <div class="row">
+        <div class="field">
+            <label for="ProjectId">Projet</label>
+            <select id="ProjectId" name="ProjectId" onchange="this.form.submit()">
+                @foreach (var p in Model.Projects)
+                {
+                    <option value="@p.Id" selected="@(Model.ProjectId == p.Id)">@p.Name</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="Q">Recherche</label>
+            <input type="text" id="Q" name="Q" value="@Model.Q" placeholder="Nom, IP, MAC, service, emplacement, actif" />
+        </div>
+        <div class="field">
+            <label for="Type">Catégorie</label>
+            <select id="Type" name="Type">
+                <option value="">Toutes</option>
+                @foreach (var t in DeviceCatalog.Types)
+                {
+                    <option value="@t" selected="@(Model.Type == t)">@t</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="FilterSubnetId">Sous-réseau</label>
+            <select id="FilterSubnetId" name="FilterSubnetId">
+                <option value="">Tous</option>
+                @foreach (var s in Model.Subnets)
+                {
+                    <option value="@s.Id" selected="@(Model.FilterSubnetId == s.Id)">@s.Name (@s.NetworkAddress/@s.Prefix)</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="DataStatus">Complétude</label>
+            <select id="DataStatus" name="DataStatus">
+                <option value="">Toutes</option>
+                @foreach (var st in DeviceDataStatuses.All)
+                {
+                    <option value="@st" selected="@(Model.DataStatus == st)">@st</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="Provenance">Provenance</label>
+            <select id="Provenance" name="Provenance">
+                <option value="">Toutes</option>
+                @foreach (var pr in Provenances.All)
+                {
+                    <option value="@pr" selected="@(Model.Provenance == pr)">@Provenances.Label(pr)</option>
+                }
+            </select>
+        </div>
+    </div>
+    <div class="actions">
+        <button class="btn" type="submit">Rechercher / filtrer</button>
+        <label style="display:flex;align-items:center;gap:7px;margin:0">
+            <input type="checkbox" name="IncludeArchived" value="true" checked="@Model.IncludeArchived" style="width:auto" />
+            Afficher les archivés
+        </label>
+        <a class="btn secondary" asp-page="Index" asp-route-projectId="@Model.ProjectId">Effacer les filtres</a>
+        <a class="btn secondary" asp-page="/Import" asp-route-projectId="@Model.ProjectId">Import CSV / saisie rapide</a>
+    </div>
+</form>
+
+@if (Model.Completeness is { } c)
+{
+    <div class="card">
+        <div class="card-head">
+            <h2>Complétude du projet</h2>
+            <span class="badge @(c.Score >= 80 ? "ok" : c.Score >= 50 ? "warn" : "danger")">@c.Score %</span>
+        </div>
+        <p class="muted">@c.CompleteDevices / @c.ActiveDevices complets · IP manquantes : @c.MissingIp · Sous-réseaux manquants : @c.MissingSubnet · Hors plage : @c.OutOfRange · Non vérifiés : @c.NotVerified</p>
+        <div class="actions">
+            <a class="btn secondary small" asp-page="/Journal" asp-route-projectId="@Model.ProjectId">Journal de travaux</a>
+            <a class="btn secondary small" asp-page="/Rapports" asp-route-projectId="@Model.ProjectId">Dossier de passation</a>
+        </div>
+    </div>
+}
+
+@if (Model.CanEditProject)
+{
+    <form method="post" class="card">
+        <h2>@(Model.Input.Id > 0 ? "Modifier l'équipement" : "Ajouter un équipement")</h2>
+        <input type="hidden" name="ProjectId" value="@Model.ProjectId" />
+        <input type="hidden" name="Input.Id" value="@Model.Input.Id" />
+        <input type="hidden" name="Input.ProjectId" value="@Model.ProjectId" />
+        <div class="row">
+            <div class="field">
+                <label>Nom *</label>
+                <input type="text" name="Input.Name" value="@Model.Input.Name" maxlength="100" />
+            </div>
+            <div class="field">
+                <label>Adresse IPv4</label>
+                <input type="text" name="Input.IpAddress" value="@Model.Input.IpAddress" placeholder="192.168.10.5" maxlength="15" />
+            </div>
+            <div class="field">
+                <label>Adresse MAC (si connue)</label>
+                <input type="text" name="Input.MacAddress" value="@Model.Input.MacAddress" placeholder="AA:BB:CC:DD:EE:FF" maxlength="17" />
+            </div>
+            <div class="field">
+                <label>Identifiant d'actif</label>
+                <input type="text" name="Input.AssetTag" value="@Model.Input.AssetTag" placeholder="AST-0042" maxlength="100" />
+            </div>
+        </div>
+        <div class="row">
+            <div class="field">
+                <label>Type</label>
+                <select name="Input.DeviceType">
+                    @foreach (var t in DeviceCatalog.Types)
+                    {
+                        <option value="@t" selected="@(Model.Input.DeviceType == t)">@t</option>
+                    }
+                </select>
+            </div>
+            <div class="field">
+                <label>Service / département</label>
+                <input type="text" name="Input.Department" value="@Model.Input.Department" maxlength="100" />
+            </div>
+            <div class="field">
+                <label>Sous-réseau</label>
+                <select name="Input.SubnetId">
+                    <option value="">Automatique (selon l'adresse IP)</option>
+                    @foreach (var s in Model.Subnets)
+                    {
+                        <option value="@s.Id" selected="@(Model.Input.SubnetId == s.Id)">@s.Name (@s.NetworkAddress/@s.Prefix)</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="row">
+            <div class="field">
+                <label>Emplacement</label>
+                <input type="text" name="Input.Location" value="@Model.Input.Location" maxlength="100" />
+            </div>
+            <div class="field">
+                <label>Statut d'affectation</label>
+                <select name="Input.Status">
+                    @foreach (var st in DeviceCatalog.Statuses)
+                    {
+                        <option value="@st" selected="@(Model.Input.Status == st)">@st</option>
+                    }
+                </select>
+            </div>
+            <div class="field">
+                <label>Complétude déclarée</label>
+                <select name="Input.DataStatus">
+                    <option value="">Automatique</option>
+                    @foreach (var ds in DeviceDataStatuses.All)
+                    {
+                        <option value="@ds" selected="@(Model.Input.DataStatus == ds)">@ds</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="field">
+            <label>Description complémentaire</label>
+            <input type="text" name="Input.Description" value="@Model.Input.Description" maxlength="500" />
+        </div>
+        <div class="row">
+            <label style="display:flex;align-items:center;gap:8px;margin:0">
+                <input type="checkbox" name="Input.AllowPartialData" value="true" checked="@Model.Input.AllowPartialData" style="width:auto" />
+                Autoriser une donnée partielle (sans IP)
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;margin:0">
+                <input type="checkbox" name="Input.VerifyNow" value="true" style="width:auto" />
+                Marquer comme vérifié sur le terrain
+            </label>
+        </div>
+        <div class="actions">
+            <button class="btn" type="submit" asp-page-handler="Save">@(Model.Input.Id > 0 ? "Enregistrer les modifications" : "Ajouter l'équipement")</button>
+            @if (Model.Input.Id > 0)
+            {
+                <a class="btn secondary" asp-page="Index" asp-route-projectId="@Model.ProjectId">Annuler la modification</a>
+            }
+        </div>
+    </form>
+}
+
+<div class="card">
+    <h2>Équipements du projet (@Model.Devices.Count)</h2>
+    @if (Model.Devices.Count == 0)
+    {
+        <p class="muted">Aucun équipement ne correspond.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+        <table>
+            <tr>
+                <th>Nom</th><th>Adresse IP</th><th>MAC</th><th>Type</th><th>Service</th>
+                <th>Sous-réseau</th><th>Complétude</th><th>Provenance</th><th>Statut</th><th>Actions</th>
+            </tr>
+            @foreach (var d in Model.Devices)
+            {
+                <tr>
+                    <td>
+                        @d.Name
+                        @if (!string.IsNullOrWhiteSpace(d.AssetTag)) { <div class="muted">actif @d.AssetTag</div> }
+                        @if (!string.IsNullOrEmpty(d.Description)) { <div class="muted">@d.Description</div> }
+                        @if (d.IsArchived) { <span class="badge danger">archivé</span> }
+                    </td>
+                    <td class="mono">@(string.IsNullOrWhiteSpace(d.IpAddress) ? "—" : d.IpAddress)</td>
+                    <td class="mono">@(d.MacAddress ?? "—")</td>
+                    <td>@d.DeviceType</td>
+                    <td>@(d.Department ?? "—")</td>
+                    <td>@(d.Subnet?.Name ?? "—")</td>
+                    <td><span class="badge @(d.DataStatus == DeviceDataStatuses.Complet ? "ok" : "warn")">@d.DataStatus</span></td>
+                    <td>
+                        @Provenances.Label(d.Provenance)
+                        @if (d.LastVerifiedAt != null) { <div class="muted">vérifié le @d.LastVerifiedAt.Value.ToString("dd/MM/yyyy")</div> }
+                    </td>
+                    <td><span class="badge">@d.Status</span></td>
+                    <td>
+                        <div class="actions" style="margin:0">
+                            @if (Model.CanEditProject && !d.IsArchived)
+                            {
+                                <a class="btn secondary small" asp-page="Index" asp-route-projectId="@Model.ProjectId" asp-route-editId="@d.Id">Modifier</a>
+                                <form method="post" class="inline-form">
+                                    <button class="btn secondary small" type="submit" asp-page-handler="Verify" asp-route-id="@d.Id">Vérifier</button>
+                                </form>
+                                <form method="post" class="inline-form" data-confirm="Archiver « @d.Name » ? L'adresse IP sera libérée.">
+                                    <button class="btn secondary small" type="submit" asp-page-handler="Archive" asp-route-id="@d.Id">Archiver</button>
+                                </form>
+                            }
+                            @if (Model.CanEditProject && d.IsArchived)
+                            {
+                                <form method="post" class="inline-form">
+                                    <button class="btn secondary small" type="submit" asp-page-handler="Restore" asp-route-id="@d.Id">Restaurer</button>
+                                </form>
+                            }
+                            @if (Model.CanEditProject)
+                            {
+                                <form method="post" class="inline-form" data-confirm="Supprimer l'équipement « @d.Name » ? Cette action est définitive.">
+                                    <button class="btn danger small" type="submit" asp-page-handler="Delete" asp-route-id="@d.Id">Supprimer</button>
+                                </form>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+        </table>
+        </div>
+    }
+</div>

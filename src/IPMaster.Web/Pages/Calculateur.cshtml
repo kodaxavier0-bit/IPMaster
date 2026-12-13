@@ -1,0 +1,71 @@
+@page
+@model CalculateurModel
+@{ ViewData["Title"] = "Calculateur IPv4"; }
+
+<h1>Calculateur IPv4</h1>
+<p class="subtitle">Saisissez une adresse IPv4 et un masque ou un préfixe CIDR pour obtenir les paramètres du réseau.</p>
+
+@if (Model.Error != null) { <div class="alert error">@Model.Error</div> }
+
+<form method="post" class="card">
+    <div class="row">
+        <div class="field">
+            <label for="Ip">Adresse IPv4</label>
+            <input type="text" id="Ip" name="Ip" value="@Model.Ip" placeholder="192.168.1.0" maxlength="15" autocomplete="off" />
+        </div>
+        <div class="field">
+            <label for="Mask">Masque ou préfixe CIDR</label>
+            <input type="text" id="Mask" name="Mask" value="@Model.Mask" placeholder="/24 ou 255.255.255.0" maxlength="15" autocomplete="off" />
+        </div>
+    </div>
+    <div class="actions">
+        <button class="btn" type="submit" asp-page-handler="Calculate">Calculer</button>
+        <a class="btn secondary" asp-page="/Calculateur">Réinitialiser</a>
+    </div>
+
+    @if (Model.Result != null)
+    {
+        var r = Model.Result;
+        <h2 style="margin-top:22px">Résultats</h2>
+        <div class="table-wrap">
+        <table id="resultTable">
+            <tr><th>Paramètre</th><th>Résultat</th></tr>
+            <tr><td>Adresse saisie</td><td class="mono">@r.InputAddress</td></tr>
+            <tr><td>Préfixe CIDR</td><td class="mono">/@r.Prefix</td></tr>
+            <tr><td>Masque</td><td class="mono">@r.Mask</td></tr>
+            <tr><td>Adresse réseau</td><td class="mono">@r.Network</td></tr>
+            <tr><td>Broadcast</td><td class="mono">@r.Broadcast</td></tr>
+            <tr><td>Première adresse utilisable</td><td class="mono">@r.FirstUsable</td></tr>
+            <tr><td>Dernière adresse utilisable</td><td class="mono">@r.LastUsable</td></tr>
+            <tr><td>Nombre total d'adresses</td><td class="mono">@r.TotalAddresses.ToString("N0")</td></tr>
+            <tr><td>Nombre d'hôtes utilisables</td><td class="mono">@r.UsableHosts.ToString("N0")</td></tr>
+        </table>
+        </div>
+        @if (!string.IsNullOrEmpty(r.Note)) { <p class="muted">@r.Note</p> }
+
+        <div class="actions">
+            <button class="btn secondary" type="button" data-copy-target="#resultTable">Copier les résultats</button>
+        </div>
+
+        <h2 style="margin-top:22px">Enregistrer dans un projet</h2>
+        @if (Model.Projects.Count == 0)
+        {
+            <p class="muted">Aucun projet disponible. <a asp-page="/Projets/Index">Créez d'abord un projet.</a></p>
+        }
+        else
+        {
+            <div class="row">
+                <div class="field">
+                    <label for="ProjectId">Projet</label>
+                    <select id="ProjectId" name="ProjectId">
+                        @foreach (var p in Model.Projects)
+                        {
+                            <option value="@p.Id" selected="@(Model.ProjectId == p.Id)">@p.Name</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <button class="btn" type="submit" asp-page-handler="Save">Enregistrer le calcul</button>
+        }
+    }
+</form>

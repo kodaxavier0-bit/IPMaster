@@ -1,0 +1,504 @@
+CAHIER DES CHARGES FONCTIONNEL ET TECHNIQUE
+Projet : IP MASTER
+Application de conception, de calcul et de gestion des plans d'adressage IP
+Version : simple Durée prévisionnelle : 3 semaines Technologie principale : Python Type d'application : Application web locale
+
+1. PRÉSENTATION GÉNÉRALE DU PROJET
+1.1. D’où vient mon idée ?
+L'adressage IP constitue l'un des fondements du fonctionnement des réseaux informatiques. Il permet d'identifier les équipements, d'organiser les communications et de structurer les infrastructures réseau.
+Dans le cadre de la conception et de l'administration d'un réseau informatique, le technicien ou l'administrateur réseau doit être capable de déterminer les plages d'adresses IP, de calculer les masques de sous-réseau, de répartir les équipements entre différents sous-réseaux et de veiller à la cohérence globale du plan d'adressage.
+Ces opérations peuvent devenir complexes lorsque le réseau comporte plusieurs services, départements ou catégories d'équipements.
+La réalisation manuelle de ces opérations peut également entraîner des erreurs de calcul, des chevauchements de plages d'adresses ou des conflits d'affectation.
+Dans ce contexte, le présent projet propose la conception et le développement d'IP MASTER, une application informatique destinée à faciliter la planification, le calcul et la gestion de l'adressage IP.
+1.2. Ce que je propose 
+IP MASTER est une application qui permet à son utilisateur de concevoir un plan d'adressage IP, d'effectuer automatiquement les calculs nécessaires au découpage d'un réseau en sous-réseaux et de conserver une trace organisée des adresses attribuées aux équipements.
+L'application centralise plusieurs fonctionnalités dans une interface unique afin de simplifier les opérations courantes d'administration et de conception réseau.
+Elle permettra notamment de :
+  -Calculer les paramètres d'un réseau IPv4.
+  -Déterminer les plages d'adresses utilisables.
+  -Réaliser le découpage d'un réseau en sous-réseaux.
+  -Effectuer une planification VLSM.
+  -Enregistrer et organiser les adresses IP des équipements.
+  -Détecter les doublons dans les affectations enregistrées.
+ -Générer des rapports récapitulatifs.
+1.3. La question que je me pose 
+Comment concevoir une application simple, fiable et accessible permettant de faciliter le calcul, la planification et la gestion des adresses IP dans un réseau informatique, tout en réduisant les erreurs humaines liées aux opérations d'adressage ?
+1.4. Ma vision de ce projet 
+Concevoir et développer une application informatique permettant d'automatiser les principales opérations de calcul, de planification et de gestion de l'adressage IP dans les réseaux informatiques.
+1.5. Objectifs un peu particulier 
+Le projet vise à :
+	1.	Automatiser les calculs d'adressage IPv4.
+	2.	Simplifier la création et la gestion des sous-réseaux.
+	3.	Faciliter la répartition des ressources d'adressage selon les besoins des différents services.
+	4.	Centraliser les informations relatives aux équipements et à leurs adresses IP.
+	5.	Prévenir les erreurs et les conflits d'affectation.
+	6.	Produire des documents de synthèse exploitables par les administrateurs réseau.
+	7.	Proposer une interface ergonomique accessible aux utilisateurs ayant des connaissances informatiques de base.
+2. PÉRIMÈTRE DU PROJET
+2.1. Périmètre fonctionnel
+La première version d'IP MASTER comprendra cinq modules fonctionnels :
+	⁃	Module de calcul IPv4
+	⁃	Module de planification des sous-réseaux.
+	⁃	Module de gestion des adresses IP.
+	⁃	Module de gestion des projets réseau.
+	⁃	Module de génération de rapports.
+Ces modules constitueront le socle fonctionnel de l'application.
+2.2. Public cible
+L'application s'adressera principalement à :
+	⁃	Les étudiants en informatique et réseaux.
+	⁃	Les techniciens réseaux.
+	⁃	Les administrateurs systèmes et réseaux.
+	⁃	Les enseignants en réseaux informatiques.
+	⁃	Les petites entreprises souhaitant organiser leur plan d'adressage.
+2.3. Limites du projet
+Afin de garantir sa réalisation dans le délai de trois semaines, certaines fonctionnalités seront volontairement exclues de la première version.
+Ne seront notamment pas développés dans cette version :
+	⁃	La supervision permanente d'un réseau physique.
+	⁃	La configuration automatique des routeurs et commutateurs.
+	⁃	La découverte automatique de tous les équipements d'un réseau.
+	⁃	La gestion avancée de l'adressage IPv6.
+	⁃	La gestion multi-utilisateur avec différents niveaux de permissions.
+	⁃	L'intégration à des infrastructures DHCP professionnelles.
+Ces fonctionnalités pourront faire l'objet d'évolutions ultérieures.
+3. DESCRIPTION DÉTAILLÉE DES MODULES FONCTIONNELS
+3.1. Module 1 : Calculateur IPv4
+3.1.1. Description
+Ce module constitue le cœur technique de l'application.
+Il permettra à l'utilisateur de saisir une adresse IPv4 accompagnée d'un masque de sous-réseau ou d'un préfixe CIDR afin d'obtenir automatiquement les informations relatives au réseau correspondant.
+3.1.2. Données en entrée
+L'utilisateur devra fournir :
+	⁃	Une adresse IPv4, par exemple : 192.168.1.0.
+	⁃	Un masque de sous-réseau ou un préfixe CIDR, par exemple : /24.
+3.1.3. Résultats attendus
+L'application devra afficher :
+Paramètre	Exemple de résultat
+Adresse saisie	192.168.1.0
+Préfixe CIDR	/24
+Masque	255.255.255.0
+Adresse réseau	192.168.1.0
+Broadcast	192.168.1.255
+Première adresse utilisable	192.168.1.1
+Dernière adresse utilisable	192.168.1.254
+Nombre total d'adresses	256
+Nombre d'hôtes utilisables	254
+Les valeurs seront calculées automatiquement et non saisies manuellement.
+3.1.4. Règles de gestion
+	⁃	L'adresse IP doit respecter le format IPv4.
+	⁃	Le préfixe CIDR doit être compris entre /0 et /32.
+	⁃	L'application doit refuser les données invalides.
+	⁃	Les résultats doivent être cohérents avec le masque indiqué.
+	⁃	Les cas particuliers, notamment les préfixes /31 et /32, devront être traités conformément aux règles IPv4.
+3.1.5. Fonctionnalités complémentaires
+	⁃	Bouton « Calculer ».
+	⁃	Bouton « Réinitialiser ».
+	⁃	Affichage des résultats sous forme de tableau.
+	⁃	Copie des résultats.
+	⁃	Possibilité d'enregistrer le calcul dans un projet.
+3.2. Module 2 : Planificateur de sous-réseaux
+3.2.1. Description
+Ce module permettra de découper un réseau principal en plusieurs sous-réseaux selon les besoins d'une organisation.
+Il devra proposer deux modes de fonctionnement.
+Mode A : Découpage FLSM
+Le découpage FLSM (Fixed Length Subnet Mask) consiste à créer plusieurs sous-réseaux de même taille à partir d'un réseau principal.
+L'utilisateur indiquera :
+	⁃	Le réseau de départ.
+	⁃	Le préfixe initial.
+	⁃	Le nombre de sous-réseaux souhaités.
+L'application déterminera un préfixe adapté et présentera les sous-réseaux obtenus.
+Mode B : Découpage VLSM
+Le découpage VLSM (Variable Length Subnet Mask) permet de créer des sous-réseaux de tailles différentes selon le nombre d'hôtes nécessaires.
+L'utilisateur indiquera :
+	⁃	Le réseau principal.
+	⁃	Les différents services ou départements.
+	⁃	Le nombre d'hôtes requis pour chaque service.
+L'application classera les besoins par ordre décroissant, puis calculera les blocs nécessaires en respectant les frontières d'adressage.
+3.2.2. Exemple de scénario
+Une entreprise souhaite organiser son réseau selon quatre services :
+Service	Besoin en adresses hôtes
+Administration	50
+Enseignement	25
+Informatique	100
+Serveurs	10
+Le réseau principal est : 192.168.10.0/24.
+L'application devra proposer un découpage adapté aux besoins exprimés.
+3.2.3. Résultats attendus
+Pour chaque sous-réseau, l'application devra présenter :
+	⁃	Le nom du service.
+	⁃	L'adresse réseau.
+	⁃	Le masque de sous-réseau.
+	⁃	Le préfixe CIDR.
+	⁃	La première adresse utilisable.
+	⁃	La dernière adresse utilisable.
+	⁃	L'adresse de broadcast.
+	⁃	Le nombre d'hôtes requis.
+	⁃	Le nombre d'hôtes disponibles.
+	⁃	La capacité restante.
+3.2.4. Règles de gestion
+	⁃	Les besoins devront être des nombres entiers positifs.
+	⁃	Le réseau principal devra être valide.
+	⁃	Les sous-réseaux ne devront pas se chevaucher.
+	⁃	Chaque sous-réseau devra disposer d'une capacité suffisante.
+	⁃	L'application devra signaler lorsque le réseau principal ne dispose pas d'une capacité suffisante.
+	⁃	Les résultats devront respecter les frontières des blocs CIDR.
+3.3. Module 3 : Gestionnaire d'adresses IP
+3.3.1. Description
+Ce module permettra de constituer un inventaire des adresses IP affectées aux équipements d'un réseau.
+Il s'agira d'une gestion centralisée et manuelle des affectations, et non d'un système de découverte automatique des équipements physiques.
+3.3.2. Informations à enregistrer
+Chaque équipement pourra être décrit par :
+	⁃	Son nom.
+	⁃	Son adresse IPv4.
+	⁃	Son adresse MAC, si connue.
+	⁃	Son type.
+	⁃	Son service ou département.
+	⁃	Son sous-réseau.
+	⁃	Son emplacement.
+	⁃	Son statut d'affectation.
+	⁃	Une description complémentaire.
+3.3.3. Catégories d'équipements
+L'application devra proposer notamment :
+	⁃	Routeur.
+	⁃	Commutateur.
+	⁃	Serveur.
+	⁃	Ordinateur.
+	⁃	Imprimante réseau.
+	⁃	Point d'accès Wi-Fi.
+	⁃	Autre équipement.
+3.3.4. Opérations disponibles
+L'utilisateur pourra :
+	⁃	Ajouter un équipement.
+	⁃	Consulter la liste des équipements.
+	⁃	Modifier les informations d'un équipement.
+	⁃	Supprimer un équipement.
+	⁃	Rechercher un équipement.
+	⁃	Filtrer les équipements par catégorie ou sous-réseau.
+3.3.5. Détection des conflits
+Avant l'enregistrement d'une nouvelle affectation, l'application devra vérifier si l'adresse IP existe déjà dans l'inventaire.
+En cas de doublon, l'enregistrement devra être refusé et un message explicatif affiché.
+Cette vérification concerne les données enregistrées dans IP MASTER ; elle ne garantit pas l'absence d'un équipement inconnu sur le réseau physique.
+3.4. Module 4 : Gestion des projets réseau
+3.4.1. Description
+Ce module permettra à l'utilisateur de créer plusieurs projets indépendants afin de conserver les différents plans d'adressage qu'il conçoit.
+Exemples :
+	⁃	Réseau informatique d'un établissement scolaire.
+	⁃	Réseau d'une entreprise.
+	⁃	Réseau d'un laboratoire informatique.
+	⁃	Réseau d'une administration.
+3.4.2. Informations relatives à un projet
+Chaque projet devra comporter :
+	⁃	Un identifiant unique.
+	⁃	Un nom.
+	⁃	Une description.
+	⁃	Une date de création.
+	⁃	Une date de dernière modification.
+	⁃	Le réseau principal associé.
+3.4.3. Fonctionnalités
+	⁃	Créer un projet.
+	⁃	Consulter un projet.
+	⁃	Modifier ses informations.
+	⁃	Supprimer un projet.
+	⁃	Consulter les sous-réseaux associés.
+	⁃	Consulter les équipements enregistrés.
+	⁃	Accéder aux calculs sauvegardés.
+3.5. Module 5 : Génération de rapports
+3.5.1. Description
+Ce module permettra de produire des documents PDF présentant les informations relatives aux calculs et aux projets réseau.
+3.5.2. Contenu des rapports
+Un rapport pourra contenir :
+	•	Le nom du projet.
+	•	Sa description.
+	•	Le réseau principal.
+	•	Les sous-réseaux créés.
+	•	Les masques et préfixes CIDR.
+	•	Les plages d'adresses disponibles.
+	•	La liste des équipements enregistrés.
+	•	Les éventuelles anomalies détectées dans l'inventaire.
+	•	La date de génération.
+3.5.3. Fonctionnalités
+	•	Générer un rapport PDF.
+	•	Télécharger le rapport.
+	•	Consulter un récapitulatif avant génération.
+4. EXIGENCES FONCTIONNELLES
+Les exigences fonctionnelles définissent ce que l'application doit être capable de faire.
+Référence	Exigence	Priorité
+EF01	Saisir une adresse IPv4	Haute
+EF02	Valider une adresse et un préfixe	Haute
+EF03	Calculer les paramètres IPv4	Haute
+EF04	Effectuer un découpage FLSM	Moyenne
+EF05	Effectuer un découpage VLSM	Haute
+EF06	Enregistrer les équipements	Haute
+EF07	Détecter les doublons d'adresses	Haute
+EF08	Créer et gérer des projets	Haute
+EF09	Rechercher et filtrer les équipements	Moyenne
+EF10	Générer des rapports PDF	Moyenne
+EF11	Consulter les résultats sauvegardés	Haute
+5. EXIGENCES NON FONCTIONNELLES
+5.1. Ergonomie
+L'interface devra être claire, intuitive et organisée en modules accessibles depuis un menu de navigation.
+Les opérations courantes devront être réalisables sans connaissances approfondies en programmation.
+5.2. Fiabilité
+Les calculs devront respecter les règles de l'adressage IPv4 et être vérifiés au moyen de tests.
+L'application devra empêcher l'enregistrement de données manifestement invalides.
+5.3. Performance
+Les calculs devront être exécutés rapidement pour des réseaux et des plans d'adressage de taille raisonnable.
+5.4. Sécurité
+L'application devra :
+	•	Valider les données saisies.
+	•	Éviter l'exécution de commandes provenant directement des entrées utilisateur.
+	•	Protéger la cohérence des données stockées.
+	•	Effectuer les opérations de suppression avec confirmation.
+	•	Conserver les données localement.
+5.5. Maintenabilité
+Le code devra être organisé en modules indépendants afin de faciliter les corrections et les évolutions.
+5.6. Portabilité
+L'application devra pouvoir fonctionner sur un ordinateur disposant d'une installation compatible de Python et de ses dépendances.
+6. ARCHITECTURE TECHNIQUE
+6.1. Architecture générale
+IP MASTER adoptera une architecture modulaire à trois couches :
+Couche présentation : interface graphique permettant les interactions avec l'utilisateur.
+Couche logique métier : traitement des calculs IP, validation, planification VLSM et gestion des règles métier.
+Couche données : stockage des projets, sous-réseaux, calculs et équipements.
+6.2. Technologies retenues
+Technologie	Rôle
+Python	Langage de développement
+Streamlit	Interface utilisateur
+ipaddress	Manipulation et calcul IPv4
+SQLite	Base de données
+SQLAlchemy	Interaction avec la base de données
+ReportLab	Production des PDF
+Git	Gestion des versions
+Ces outils ont été retenus pour leur accessibilité et leur compatibilité avec un projet de courte durée.
+6.3. Organisation prévisionnelle du code
+Le projet sera organisé de la manière suivante :
+IP_MASTER/
+│
+├── app.py
+│
+├── pages/
+│   ├── dashboard.py
+│   ├── calculateur.py
+│   ├── subnetting.py
+│   ├── equipements.py
+│   ├── projets.py
+│   └── rapports.py
+│
+├── core/
+│   ├── ip_calculator.py
+│   ├── vlsm.py
+│   ├── validators.py
+│   └── conflict_checker.py
+│
+├── database/
+│   ├── connection.py
+│   └── models.py
+│
+├── services/
+│   ├── project_service.py
+│   ├── device_service.py
+│   └── report_service.py
+│
+├── assets/
+│
+├── reports/
+│
+├── tests/
+│
+├── requirements.txt
+└── README.md
+Cette organisation pourra être simplifiée pendant les premières étapes d'apprentissage, puis complétée progressivement.
+7. CONCEPTION DE LA BASE DE DONNÉES
+La base de données SQLite devra contenir au minimum les entités suivantes.
+7.1. Table PROJECTS
+Champ	Type	Description
+id	INTEGER	Identifiant
+name	TEXT	Nom du projet
+description	TEXT	Description
+created_at	DATETIME	Date de création
+7.2. Table SUBNETS
+Champ	Type	Description
+id	INTEGER	Identifiant
+project_id	INTEGER	Projet associé
+name	TEXT	Nom du sous-réseau
+network_address	TEXT	Adresse réseau
+prefix	INTEGER	Préfixe CIDR
+netmask	TEXT	Masque
+broadcast	TEXT	Broadcast
+7.3. Table DEVICES
+Champ	Type	Description
+id	INTEGER	Identifiant
+project_id	INTEGER	Projet associé
+subnet_id	INTEGER	Sous-réseau associé
+name	TEXT	Nom de l'équipement
+ip_address	TEXT	Adresse IPv4
+mac_address	TEXT	Adresse MAC
+device_type	TEXT	Type d'équipement
+location	TEXT	Emplacement
+status	TEXT	Statut d'affectation
+7.4. Relations entre les tables
+	•	Un projet peut contenir plusieurs sous-réseaux.
+	•	Un projet peut contenir plusieurs équipements.
+	•	Un sous-réseau peut contenir plusieurs équipements.
+	•	Chaque équipement appartient à un projet.
+	•	Chaque équipement affecté à un sous-réseau doit être cohérent avec sa plage d'adresses.
+8. INTERFACE UTILISATEUR
+L'interface devra privilégier une présentation moderne, sobre et professionnelle.
+Une palette dominée par le bleu sera utilisée pour rappeler l'univers des réseaux informatiques et des technologies numériques.
+8.1. Tableau de bord
+Le tableau de bord sera la page d'accueil de l'application.
+Il présentera :
+	•	Le nombre de projets enregistrés.
+	•	Le nombre de sous-réseaux créés.
+	•	Le nombre d'équipements enregistrés.
+	•	Le nombre d'adresses IP distinctes affectées.
+	•	Les dernières opérations réalisées.
+	•	Des raccourcis vers les fonctionnalités principales.
+8.2. Navigation
+Un menu latéral permettra d'accéder aux différentes sections :
+	1.	Tableau de bord.
+	2.	Calculateur IPv4.
+	3.	Planificateur de sous-réseaux.
+	4.	Gestion des équipements.
+	5.	Gestion des projets.
+	6.	Rapports.
+	7.	À propos.
+8.3. Principes d'ergonomie
+	•	Affichage clair des résultats.
+	•	Formulaires courts et compréhensibles.
+	•	Messages d'erreur explicites.
+	•	Confirmation des suppressions.
+	•	Présentation cohérente des tableaux.
+	•	Navigation simple entre les modules.
+9. CAS D'UTILISATION
+Les principaux acteurs sont :
+Acteur principal : Administrateur / utilisateur réseau.
+Il pourra créer des projets, effectuer des calculs, planifier des sous-réseaux, enregistrer des équipements et générer des rapports.
+Cas d'utilisation principaux
+Cas	Action
+UC01	Créer un projet
+UC02	Calculer un réseau IPv4
+UC03	Découper un réseau en sous-réseaux
+UC04	Effectuer un découpage VLSM
+UC05	Enregistrer un équipement
+UC06	Vérifier une affectation IP
+UC07	Rechercher un équipement
+UC08	Générer un rapport
+Scénario : calcul d'un réseau IPv4
+	1.	L'utilisateur ouvre le calculateur.
+	2.	Il saisit une adresse IP.
+	3.	Il saisit le préfixe CIDR.
+	4.	Il clique sur « Calculer ».
+	5.	L'application vérifie les informations.
+	6.	Le moteur de calcul effectue les opérations.
+	7.	Les résultats sont affichés.
+	8.	L'utilisateur peut sauvegarder le résultat dans un projet.
+10. PLAN DE TEST ET VALIDATION
+L'application devra être testée avant sa remise.
+10.1. Tests du calculateur IPv4
+Test	Entrée	Résultat attendu
+T01	192.168.1.0/24	Réseau valide
+T02	10.0.0.0/8	Réseau valide
+T03	172.16.0.0/16	Réseau valide
+T04	300.168.1.1/24	Entrée refusée
+T05	192.168.1.0/33	Préfixe refusé
+10.2. Tests du planificateur
+	•	Vérifier que les sous-réseaux créés ne se chevauchent pas.
+	•	Vérifier que chaque sous-réseau dispose d'une capacité suffisante.
+	•	Vérifier que les adresses réseau et broadcast sont correctes.
+	•	Vérifier le traitement d'un réseau insuffisant.
+	•	Vérifier le classement des besoins en VLSM.
+10.3. Tests du gestionnaire d'équipements
+	•	Ajouter un équipement.
+	•	Modifier un équipement.
+	•	Supprimer un équipement.
+	•	Enregistrer deux équipements avec la même adresse IP dans un même projet.
+	•	Vérifier le refus du doublon.
+	•	Rechercher un équipement inexistant.
+10.4. Tests des rapports
+	•	Générer un PDF.
+	•	Vérifier les informations affichées.
+	•	Vérifier la lisibilité du document.
+	•	Vérifier que les informations correspondent aux données sauvegardées.
+11. PLANNING DE RÉALISATION
+La réalisation est prévue sur une période de trois semaines.
+Semaine 1 : initiation, analyse et conception
+Objectifs : comprendre le projet et construire son premier module fonctionnel.
+Travaux prévus :
+	•	Installation de Python et des outils nécessaires.
+	•	Apprentissage des bases de Python.
+	•	Initiation à Streamlit.
+	•	Étude de la bibliothèque ipaddress.
+	•	Conception des interfaces principales.
+	•	Développement du calculateur IPv4.
+	•	Premiers tests.
+Livrable : une première version fonctionnelle du calculateur IPv4.
+Semaine 2 : développement des fonctionnalités principales
+Objectifs : construire les modules métier.
+Travaux prévus :
+	•	Développement du découpage FLSM.
+	•	Développement du découpage VLSM.
+	•	Création de la base de données.
+	•	Développement de la gestion des projets.
+	•	Développement du gestionnaire d'équipements.
+	•	Mise en place de la vérification des doublons.
+Livrable : une application intégrant les principaux modules et le stockage des données.
+Semaine 3 : intégration et finalisation
+Objectifs : obtenir une application cohérente et présentable.
+Travaux prévus :
+	•	Développement de la génération PDF.
+	•	Finalisation du tableau de bord.
+	•	Harmonisation de l'interface.
+	•	Tests fonctionnels.
+	•	Correction des erreurs.
+	•	Rédaction du manuel utilisateur.
+	•	Préparation de la démonstration.
+Livrable : version finale d'IP MASTER, accompagnée de sa documentation.
+12. LIVRABLES ATTENDUS
+À la fin du projet, les éléments suivants devront être remis :
+	1.	L'application IP MASTER : code source complet et fonctionnel.
+	2.	Le cahier des charges : document de référence du projet.
+	3.	La base de données : fichier SQLite contenant les structures nécessaires.
+	4.	Le fichier requirements.txt : liste des dépendances.
+	5.	Le manuel utilisateur : explication de l'utilisation des différents modules.
+	6.	Le dossier de tests : cas de tests et résultats obtenus.
+	7.	Le rapport de projet : présentation de la démarche, des choix techniques et des difficultés rencontrées.
+	8.	La présentation orale : démonstration des principales fonctionnalités.
+13. CRITÈRES DE VALIDATION DU PROJET
+Le projet sera considéré comme fonctionnellement achevé lorsque les conditions suivantes seront réunies :
+	•	Le calculateur IPv4 fournit des résultats exacts.
+	•	Le découpage FLSM fonctionne.
+	•	Le découpage VLSM respecte les besoins exprimés.
+	•	Les sous-réseaux générés ne se chevauchent pas.
+	•	Les projets peuvent être créés, modifiés et supprimés.
+	•	Les équipements peuvent être enregistrés et consultés.
+	•	Les doublons d'adresses IP sont détectés dans l'inventaire.
+	•	Les données sont conservées après fermeture de l'application.
+	•	Les rapports PDF sont générés correctement.
+	•	L'interface permet de naviguer entre les différents modules sans difficulté.
+14. RISQUES ET MESURES PRÉVENTIVES
+Risque identifié	Mesure préventive
+Maîtrise insuffisante de Python	Apprentissage progressif et développement par modules
+Erreurs dans les calculs IP	Utilisation de la bibliothèque ipaddress et tests de référence
+Difficultés avec SQLite	Commencer par une structure de données simple
+Retard de développement	Prioriser les fonctionnalités essentielles
+Problèmes d'intégration	Tester chaque module avant son intégration
+Dépassement du périmètre	Reporter les fonctionnalités avancées à une version ultérieure
+15. PERSPECTIVES D'ÉVOLUTION
+Après la réalisation de la première version, IP MASTER pourra évoluer vers une solution plus complète de gestion de l'adressage réseau.
+Les améliorations envisageables comprennent :
+	•	Prise en charge complète de l'IPv6.
+	•	Découverte automatique des équipements.
+	•	Détection des adresses IP actives sur le réseau.
+	•	Intégration avec des serveurs DHCP.
+	•	Visualisation graphique de la topologie réseau.
+	•	Gestion des utilisateurs et des permissions.
+	•	Synchronisation avec une base de données distante.
+	•	API permettant l'intégration avec d'autres applications.
+	•	Importation et exportation de plans d'adressage.
+	•	Historique détaillé des modifications.
+Ces fonctionnalités ne font pas partie des engagements de la première version.
+16. CONCLUSION
+IP MASTER constitue une solution informatique destinée à faciliter les opérations de conception et de gestion de l'adressage IP.
+À travers ses différents modules, l'application permettra de transformer des opérations techniques souvent réalisées manuellement en processus automatisés, structurés et plus faciles à exploiter.
+Le projet présente un intérêt pédagogique particulier puisqu'il mobilise des connaissances fondamentales en réseaux informatiques tout en mettant en œuvre des compétences en développement logiciel, en conception d'interfaces et en gestion de bases de données.
+La démarche retenue privilégie une architecture modulaire, un développement progressif et un périmètre fonctionnel adapté à une réalisation universitaire de trois semaines.
+L'objectif final est de fournir une application réellement fonctionnelle, documentée, testée et capable de répondre à un besoin concret en administration réseau.

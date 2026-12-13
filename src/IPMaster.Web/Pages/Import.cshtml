@@ -1,0 +1,186 @@
+@page
+@model ImportModel
+@{ ViewData["Title"] = "Reprise / import"; }
+
+<h1>Reprise d'un réseau existant</h1>
+<p class="subtitle">
+    Importez un inventaire CSV (séparateur <span class="mono">;</span>, <span class="mono">,</span> ou tabulation),
+    contrôlez le mapping puis appliquez uniquement les lignes valides. Vous pouvez aussi saisir rapidement
+    quelques équipements sans fichier.
+</p>
+
+@if (Model.Error != null) { <div class="alert error">@Model.Error</div> }
+
+@if (Model.Projects.Count == 0)
+{
+    <div class="card">
+        <p>Aucun projet modifiable. Créez un projet ou demandez un accès éditeur.</p>
+        <a class="btn" asp-page="/Projets/Index">Créer un projet</a>
+    </div>
+    return;
+}
+
+<form method="get" class="card">
+    <div class="row">
+        <div class="field">
+            <label for="ProjectId">Projet de destination</label>
+            <select id="ProjectId" name="ProjectId" onchange="this.form.submit()">
+                @foreach (var p in Model.Projects)
+                {
+                    <option value="@p.Id" selected="@(Model.ProjectId == p.Id)">@p.Name (@ProjectModes.Label(p.Mode))</option>
+                }
+            </select>
+        </div>
+    </div>
+    <p class="muted">Les imports créent ou mettent à jour les équipements en s'appuyant sur l'identifiant d'actif, puis sur le nom.</p>
+</form>
+
+<div class="grid two">
+    <form method="post" enctype="multipart/form-data" asp-page-handler="Upload" class="card">
+        <h2>Importer un fichier CSV</h2>
+        <input type="hidden" name="projectId" value="@Model.ProjectId" />
+        <div class="field">
+            <label for="file">Fichier CSV (5 Mo max, 5000 lignes max)</label>
+            <input type="file" id="file" name="file" accept=".csv,text/csv,text/plain" required />
+        </div>
+        <button class="btn" type="submit">Analyser le fichier</button>
+        <details class="details" style="margin-top:14px">
+            <summary>Format attendu</summary>
+            <p class="muted">Une ligne d'en-têtes puis une ligne par équipement. Colonnes reconnues :</p>
+            <pre class="mono">name;ip;type;subnet;service;location;asset_tag;mac;status;description
+PC-DIR-01;192.168.10.11;PC;Direction;Direction;1er etage;AST-001;AA:BB:CC:DD:EE:01;Affectée;
+SRV-DC-01;192.168.10.5;SRV;Direction;Informatique;Salle serveurs;AST-002;;Affectée;Controleur de domaine</pre>
+            <p class="muted">Seule la colonne <span class="mono">name</span> est obligatoire. Une IP absente crée un équipement partiel.</p>
+        </details>
+    </form>
+
+    <form method="post" asp-page-handler="Quick" class="card">
+        <h2>Saisie rapide</h2>
+        <input type="hidden" name="projectId" value="@Model.ProjectId" />
+        <div class="field">
+            <label for="QuickText">Une ligne par équipement, champs séparés par <span class="mono">;</span></label>
+            <textarea id="QuickText" name="QuickText" rows="8" placeholder="PC-COMPTA-01;192.168.10.20;PC;Comptabilite;Comptabilite;Bureau 12;AST-010
+PRN-COMPTA-01;192.168.10.21;PRN;Comptabilite;Comptabilite;Bureau 12;;">@Model.QuickText</textarea>
+            <div class="muted">Ordre : name;ip;type;subnet;service;location;asset_tag;mac;status;description</div>
+        </div>
+        <button class="btn" type="submit">Préparer la saisie</button>
+    </form>
+</div>
+
+@if (Model.Document != null && Model.SessionId != null)
+{
+    <form method="post" asp-page-handler="Preview" class="card">
+        <input type="hidden" name="projectId" value="@Model.ProjectId" />
+        <input type="hidden" name="SessionId" value="@Model.SessionId" />
+        <div class="card-head">
+            <h2>Mapping des colonnes</h2>
+            <span class="badge">@Model.Document.FileName · @Model.Document.Rows.Count ligne(s)</span>
+        </div>
+        <p class="muted">Associez chaque champ IP MASTER à une colonne du fichier. Laissez vide pour ignorer un champ.</p>
+        <div class="row">
+            @foreach (var field in CsvImportService.Fields)
+            {
+                Model.Mapping.TryGetValue(field, out var selectedHeader);
+                <div class="field">
+                    <label for="map_@field">@field</label>
+                    <select id="map_@field" name="map_@field">
+                        <option value="">— ignoré —</option>
+                        @foreach (var header in Model.Document.Headers)
+                        {
+                            <option value="@header" selected="@(selectedHeader == header)">@header</option>
+                        }
+                    </select>
+                </div>
+            }
+        </div>
+        <button class="btn" type="submit">Prévisualiser l'import</button>
+    </form>
+}
+
+@if (Model.Preview is { } preview)
+{
+    <div class="card">
+        <div class="card-head">
+            <h2>Aperçu de l'import</h2>
+            <span class="badge @(preview.ErrorCount == 0 ? "ok" : "danger")">
+                @preview.ValidCount valide(s) · @preview.ErrorCount erreur(s) · @preview.WarningCount avertissement(s)
+            </span>
+        </div>
+        <p class="muted">
+            Actions prévues : @preview.CreateCount création(s), @preview.UpdateCount mise(s) à jour.
+            @if (!preview.CanApplyAllOrNothing)
+            {
+                <strong>Le mode « tout ou rien » est indisponible tant qu'il reste des erreurs.</strong>
+            }
+        </p>
+
+        @if (preview.GlobalErrors.Count > 0)
+        {
+            <div class="alert warn">
+                <ul>@foreach (var e in preview.GlobalErrors) { <li>@e</li> }</ul>
+            </div>
+        }
+
+        <div class="table-wrap" style="max-height:520px;overflow:auto">
+            <table>
+                <tr>
+                    <th>Ligne</th><th>Action</th><th>Nom</th><th>IP</th><th>Type</th>
+                    <th>Sous-réseau</th><th>Complétude</th><th>Diagnostic</th>
+                </tr>
+                @foreach (var r in preview.Rows.Take(300))
+                {
+                    <tr>
+                        <td>@r.Row.Line</td>
+                        <td>
+                            <span class="badge @(r.Action == "CREATE" ? "ok" : r.Action == "UPDATE" ? "warn" : "danger")">@r.Action</span>
+                        </td>
+                        <td>@r.Row.Name</td>
+                        <td class="mono">@(string.IsNullOrWhiteSpace(r.Row.Ip) ? "—" : r.Row.Ip)</td>
+                        <td>@(r.DeviceType ?? r.Row.Type ?? "—")</td>
+                        <td>@(r.SubnetName ?? r.Row.Subnet ?? "—")</td>
+                        <td><span class="badge @(r.DataStatus == DeviceDataStatuses.Complet ? "ok" : "warn")">@r.DataStatus</span></td>
+                        <td>
+                            @if (r.Errors.Count > 0)
+                            {
+                                <ul class="plain" style="margin:0">
+                                    @foreach (var e in r.Errors) { <li><span class="badge danger">erreur</span> @e</li> }
+                                </ul>
+                            }
+                            @if (r.Warnings.Count > 0)
+                            {
+                                <ul class="plain" style="margin:0">
+                                    @foreach (var w in r.Warnings) { <li><span class="badge warn">info</span> @w</li> }
+                                </ul>
+                            }
+                            @if (r.Errors.Count == 0 && r.Warnings.Count == 0) { <span class="muted">OK</span> }
+                        </td>
+                    </tr>
+                }
+            </table>
+        </div>
+        @if (preview.Rows.Count > 300)
+        {
+            <p class="muted">Seules les 300 premières lignes sont affichées ; toutes les lignes sont prises en compte à l'application.</p>
+        }
+
+        <form method="post" asp-page-handler="Apply" style="margin-top:16px">
+            <input type="hidden" name="projectId" value="@Model.ProjectId" />
+            <input type="hidden" name="SessionId" value="@Model.SessionId" />
+            @foreach (var field in CsvImportService.Fields)
+            {
+                if (preview.Mapping.TryGetValue(field, out var header))
+                {
+                    <input type="hidden" name="map_@field" value="@header" />
+                }
+            }
+            <label style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+                <input type="checkbox" name="ApplyValidOnly" value="true" checked="@Model.ApplyValidOnly" style="width:auto" />
+                Appliquer uniquement les lignes valides (décocher = tout ou rien)
+            </label>
+            <div class="actions">
+                <button class="btn" type="submit" data-confirm="Appliquer cet import au projet ?">Appliquer l'import</button>
+                <a class="btn secondary" asp-page="/Equipements/Index" asp-route-projectId="@Model.ProjectId">Voir les équipements</a>
+            </div>
+        </form>
+    </div>
+}

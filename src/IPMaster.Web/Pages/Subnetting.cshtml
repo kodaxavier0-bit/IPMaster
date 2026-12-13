@@ -1,0 +1,105 @@
+@page
+@model SubnettingModel
+@{ ViewData["Title"] = "Planificateur de sous-réseaux"; }
+
+<h1>Planificateur de sous-réseaux</h1>
+<p class="subtitle">Découpez un réseau principal en sous-réseaux de taille fixe (FLSM) ou variable (VLSM).</p>
+
+@if (Model.Error != null) { <div class="alert error">@Model.Error</div> }
+
+<form method="post" class="card">
+    <div class="radio-row">
+        <label><input type="radio" name="Mode" value="VLSM" checked="@(Model.Mode == "VLSM")" onchange="toggleMode()" /> Mode B : VLSM (selon les besoins en hôtes)</label>
+        <label><input type="radio" name="Mode" value="FLSM" checked="@(Model.Mode == "FLSM")" onchange="toggleMode()" /> Mode A : FLSM (sous-réseaux de même taille)</label>
+    </div>
+
+    <div class="row">
+        <div class="field">
+            <label for="NetworkAddress">Réseau principal</label>
+            <input type="text" id="NetworkAddress" name="NetworkAddress" value="@Model.NetworkAddress" placeholder="192.168.10.0" maxlength="15" />
+        </div>
+        <div class="field">
+            <label for="Prefix">Préfixe initial (0 à 32)</label>
+            <input type="number" id="Prefix" name="Prefix" value="@Model.Prefix" min="0" max="32" />
+        </div>
+        <div class="field" id="flsmBox">
+            <label for="Count">Nombre de sous-réseaux souhaités</label>
+            <input type="number" id="Count" name="Count" value="@Model.Count" min="1" max="4096" />
+        </div>
+    </div>
+
+    <div class="field" id="vlsmBox">
+        <label for="ServicesText">Services et besoins en hôtes (un par ligne : <span class="mono">Nom;nombre d'hôtes</span>)</label>
+        <textarea id="ServicesText" name="ServicesText">@Model.ServicesText</textarea>
+    </div>
+
+    <div class="actions">
+        <button class="btn" type="submit" asp-page-handler="Compute">Calculer le découpage</button>
+        <a class="btn secondary" asp-page="/Subnetting">Réinitialiser</a>
+    </div>
+
+    @if (Model.Result != null)
+    {
+        <h2 style="margin-top:22px">Résultat du découpage @Model.Mode</h2>
+        <div class="table-wrap">
+        <table id="planTable">
+            <tr>
+                <th>Service</th><th>Adresse réseau</th><th>Masque</th><th>CIDR</th>
+                <th>Première utilisable</th><th>Dernière utilisable</th><th>Broadcast</th>
+                <th>Hôtes requis</th><th>Hôtes disponibles</th><th>Capacité restante</th>
+            </tr>
+            @foreach (var s in Model.Result)
+            {
+                <tr>
+                    <td>@s.Name</td>
+                    <td class="mono">@s.NetworkAddress</td>
+                    <td class="mono">@s.Mask</td>
+                    <td class="mono">/@s.Prefix</td>
+                    <td class="mono">@s.FirstUsable</td>
+                    <td class="mono">@s.LastUsable</td>
+                    <td class="mono">@s.Broadcast</td>
+                    <td>@(Model.Mode == "VLSM" ? s.HostsRequired.ToString("N0") : "—")</td>
+                    <td>@s.HostsAvailable.ToString("N0")</td>
+                    <td>@(Model.Mode == "VLSM" ? s.Remaining.ToString("N0") : "—")</td>
+                </tr>
+            }
+        </table>
+        </div>
+        <div class="actions">
+            <button class="btn secondary" type="button" data-copy-target="#planTable">Copier le tableau</button>
+        </div>
+
+        <h2 style="margin-top:22px">Enregistrer dans un projet</h2>
+        @if (Model.Projects.Count == 0)
+        {
+            <p class="muted">Aucun projet disponible. <a asp-page="/Projets/Index">Créez d'abord un projet.</a></p>
+        }
+        else
+        {
+            <div class="alert warn">L'enregistrement remplace le plan de sous-réseaux existant du projet choisi (les équipements restent, mais deviennent « non rattachés » si leur sous-réseau disparaît).</div>
+            <div class="row">
+                <div class="field">
+                    <label for="ProjectId">Projet</label>
+                    <select id="ProjectId" name="ProjectId">
+                        @foreach (var p in Model.Projects)
+                        {
+                            <option value="@p.Id" selected="@(Model.ProjectId == p.Id)">@p.Name</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <button class="btn" type="submit" asp-page-handler="Save">Enregistrer les sous-réseaux</button>
+        }
+    }
+</form>
+
+@section Scripts {
+<script>
+function toggleMode() {
+  var vlsm = document.querySelector('input[name="Mode"][value="VLSM"]').checked;
+  document.getElementById('vlsmBox').style.display = vlsm ? '' : 'none';
+  document.getElementById('flsmBox').style.display = vlsm ? 'none' : '';
+}
+toggleMode();
+</script>
+}

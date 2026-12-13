@@ -1,0 +1,129 @@
+@page
+@model IndexModel
+@inject IPMaster.Web.Services.NetworkInfoService NetInfo
+@inject IPMaster.Web.Services.NetworkOptions NetOptions
+@{ ViewData["Title"] = "Tableau de bord"; }
+
+<section class="hero">
+    <div class="hero-main">
+        <span class="eyebrow">TABLEAU DE BORD</span>
+        <h1>Vos plans d'adressage,<br />sur un serveur C# accessible à tous vos postes.</h1>
+        <p>
+            Calculez, planifiez et documentez vos réseaux IPv4. L'interface web et l'API REST
+            sont joignables depuis un navigateur ; le client C# se connecte par IP et port.
+        </p>
+        <div class="hero-actions">
+            <a class="btn" asp-page="/Calculateur">Lancer un calcul IPv4</a>
+            <a class="btn secondary" asp-page="/Connexion">Connecter un téléphone / un PC</a>
+        </div>
+    </div>
+    <div class="hero-status">
+        <div class="hero-status-row">
+            <span class="dot @(NetInfo.TcpRunning ? "on" : "off")"></span>
+            <span>Serveur TCP</span>
+            <strong>PORT @NetOptions.TcpPort</strong>
+        </div>
+        <div class="hero-status-row">
+            <span class="dot on"></span>
+            <span>Interface web / API</span>
+            <strong>PORT @NetOptions.HttpPort</strong>
+        </div>
+        <div class="hero-status-row">
+            <span class="dot @(NetInfo.ConnectedClients > 0 ? "on" : "idle")"></span>
+            <span>Clients connectés</span>
+            <strong>@NetInfo.ConnectedClients</strong>
+        </div>
+        <div class="hero-machine">
+            <span>http://@NetInfo.PrimaryAddress:@NetOptions.HttpPort</span>
+            <span class="muted">@NetInfo.MachineName · @NetInfo.LocalAddresses.Count adresse(s) LAN</span>
+        </div>
+    </div>
+</section>
+
+<div class="grid stats">
+    <div class="stat">
+        <div class="stat-ico"><svg><use href="#i-projects"/></svg></div>
+        <div class="n">@Model.Stats.Projects</div>
+        <div class="l">Projets enregistrés</div>
+    </div>
+    <div class="stat">
+        <div class="stat-ico"><svg><use href="#i-subnet"/></svg></div>
+        <div class="n">@Model.Stats.Subnets</div>
+        <div class="l">Sous-réseaux créés</div>
+    </div>
+    <div class="stat">
+        <div class="stat-ico"><svg><use href="#i-devices"/></svg></div>
+        <div class="n">@Model.Stats.Devices</div>
+        <div class="l">Équipements enregistrés</div>
+    </div>
+    <div class="stat">
+        <div class="stat-ico"><svg><use href="#i-globe"/></svg></div>
+        <div class="n">@Model.Stats.DistinctIps</div>
+        <div class="l">Adresses IP distinctes affectées</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-head">
+        <h2>Raccourcis</h2>
+        <span class="badge">Actions rapides</span>
+    </div>
+    <div class="shortcuts">
+        <a class="btn" asp-page="/Calculateur">Calculateur IPv4</a>
+        <a class="btn secondary" asp-page="/Subnetting">Planificateur FLSM / VLSM</a>
+        <a class="btn secondary" asp-page="/Equipements/Index">Équipements</a>
+        <a class="btn secondary" asp-page="/Projets/Index">Projets</a>
+        <a class="btn secondary" asp-page="/Rapports">Rapports PDF</a>
+    </div>
+</div>
+
+<div class="grid two">
+    <div class="card">
+        <div class="card-head">
+            <h2>Dernières opérations</h2>
+            <span class="badge">Journal</span>
+        </div>
+        @if (Model.Activities.Count == 0)
+        {
+            <p class="muted">Aucune opération pour le moment. Commencez par créer un projet.</p>
+        }
+        else
+        {
+            <ul class="plain">
+                @foreach (var a in Model.Activities)
+                {
+                    <li><span class="muted">@a.CreatedAt.ToString("dd/MM/yyyy HH:mm")</span> — @a.Message</li>
+                }
+            </ul>
+        }
+    </div>
+
+    <div class="card">
+        <div class="card-head">
+            <h2>Connexion des postes</h2>
+            <span class="badge">Serveur actif</span>
+        </div>
+        <p class="muted">Même réseau Wi-Fi / LAN, puis utilisez une de ces adresses.</p>
+        <div class="copy-list">
+            <div class="copy-row">
+                <div>
+                    <span class="copy-label">Navigateur / téléphone (HTTP)</span>
+                    <span class="mono copy-value">http://@NetInfo.PrimaryAddress:@NetOptions.HttpPort</span>
+                </div>
+                <button class="btn small secondary" type="button" data-copy="http://@NetInfo.PrimaryAddress:@NetOptions.HttpPort">Copier</button>
+            </div>
+            <div class="copy-row">
+                <div>
+                    <span class="copy-label">Client console C# (TCP)</span>
+                    <span class="mono copy-value">@NetInfo.PrimaryAddress:@NetOptions.TcpPort</span>
+                </div>
+                <button class="btn small secondary" type="button" data-copy="@NetInfo.PrimaryAddress:@NetOptions.TcpPort">Copier</button>
+            </div>
+        </div>
+        <div class="actions">
+            <a class="btn secondary small" asp-page="/Connexion">Connexion mobile / autre serveur</a>
+            <a class="btn secondary small" asp-page="/Reseau">Guide de connexion complet</a>
+            <a class="btn secondary small" href="/api/ping" target="_blank" rel="noopener">Tester l'API</a>
+        </div>
+    </div>
+</div>

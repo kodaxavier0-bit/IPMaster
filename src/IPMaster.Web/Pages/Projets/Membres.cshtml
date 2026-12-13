@@ -1,0 +1,164 @@
+@page "{id:int}"
+@model IPMaster.Web.Pages.Projets.MembresModel
+@{ ViewData["Title"] = "Partage du projet"; }
+
+@if (Model.Denied || Model.Project == null)
+{
+    <div class="alert error">Seul le propriétaire du projet peut gérer ses accès.</div>
+    <a class="btn secondary" asp-page="/Projets/Index">Retour aux projets</a>
+    return;
+}
+
+<h1>Partage — @Model.Project.Name</h1>
+<p class="subtitle">Accordez des accès nominatifs ou générez un code à durée limitée. L'administrateur global ne voit pas ce projet sans accès explicite.</p>
+
+<a class="btn secondary small" asp-page="/Projets/Details" asp-route-id="@Model.Id">Retour au projet</a>
+
+@if (Model.GeneratedCode != null)
+{
+    <div class="alert ok" style="margin-top:14px">
+        <strong>Nouveau code d'accès :</strong>
+        <div class="mono" style="font-size:18px;letter-spacing:2px;margin:8px 0">@Model.GeneratedCode</div>
+        Transmettez-le au destinataire. Il ne sera plus affiché ensuite. Le destinataire doit saisir le nom exact du projet : <strong>@Model.Project.Name</strong>.
+    </div>
+}
+
+<div class="grid two">
+    <div class="card">
+        <h2>Membres (@Model.Members.Count)</h2>
+        <div class="table-wrap">
+            <table>
+                <tr><th>Membre</th><th>Email</th><th>Rôle</th><th>Depuis</th><th></th></tr>
+                @foreach (var m in Model.Members)
+                {
+                    <tr>
+                        <td>@(m.User?.DisplayName ?? "—")</td>
+                        <td class="mono">@(m.User?.Email ?? "—")</td>
+                        <td>@AccessRoles.Label(m.Access.Role)</td>
+                        <td>@m.Access.GrantedAt.ToString("dd/MM/yyyy")</td>
+                        <td>
+                            @if (m.Access.Role != AccessRoles.Owner)
+                            {
+                                <form method="post" class="inline-form" data-confirm="Révoquer l'accès de @(m.User?.DisplayName) ?">
+                                    <input type="hidden" name="Id" value="@Model.Id" />
+                                    <input type="hidden" name="accessId" value="@m.Access.Id" />
+                                    <button class="btn danger small" type="submit" asp-page-handler="Revoke">Révoquer</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="badge">propriétaire</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </table>
+        </div>
+
+        <h3>Accorder un accès nominatif</h3>
+        @if (Model.ShareableUsers.Count == 0)
+        {
+            <p class="muted">Aucun autre compte actif disponible. L'administrateur peut créer des comptes depuis la page Comptes.</p>
+        }
+        else
+        {
+            <form method="post" asp-page-handler="Grant" class="row">
+                <input type="hidden" name="Id" value="@Model.Id" />
+                <div class="field">
+                    <label>Compte</label>
+                    <select name="GrantUserId">
+                        @foreach (var u in Model.ShareableUsers)
+                        {
+                            <option value="@u.Id">@u.DisplayName (@u.Email)</option>
+                        }
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Rôle</label>
+                    <select name="NewRole">
+                        <option value="VIEWER">Lecteur</option>
+                        <option value="EDITOR">Éditeur</option>
+                    </select>
+                </div>
+                <button class="btn" type="submit">Accorder</button>
+            </form>
+        }
+    </div>
+
+    <div class="card">
+        <h2>Générer un code d'accès</h2>
+        <form method="post" asp-page-handler="GenerateCode">
+            <input type="hidden" name="Id" value="@Model.Id" />
+            <div class="row">
+                <div class="field">
+                    <label>Rôle accordé</label>
+                    <select name="CodeRole">
+                        <option value="VIEWER">Lecteur</option>
+                        <option value="EDITOR">Éditeur</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Validité (jours)</label>
+                    <input type="number" name="ValidityDays" value="@Model.ValidityDays" min="1" max="365" />
+                </div>
+                <div class="field">
+                    <label>Utilisations max.</label>
+                    <input type="number" name="MaxUses" value="@Model.MaxUses" min="1" max="1000" />
+                </div>
+            </div>
+            <div class="field">
+                <label>Réserver à un email (optionnel)</label>
+                <input type="email" name="BoundEmail" value="@Model.BoundEmail" maxlength="200" placeholder="prenom.nom@exemple.fr" />
+            </div>
+            <button class="btn" type="submit">Générer le code</button>
+        </form>
+
+        <h3>Codes émis (@Model.Codes.Count)</h3>
+        @if (Model.Codes.Count == 0)
+        {
+            <p class="muted">Aucun code émis.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table>
+                    <tr><th>Code</th><th>Rôle</th><th>État</th><th>Usages</th><th>Expire</th><th></th></tr>
+                    @foreach (var c in Model.Codes)
+                    {
+                        var state = c.RevokedAt != null ? "Révoqué" : c.ExpiresAt < DateTime.Now ? "Expiré" : c.UsedCount >= c.MaxUses ? "Épuisé" : "Actif";
+                        <tr>
+                            <td class="mono">@c.PublicId-****</td>
+                            <td>@AccessRoles.Label(c.Role)</td>
+                            <td><span class="badge @(state == "Actif" ? "ok" : "danger")">@state</span></td>
+                            <td>@c.UsedCount / @c.MaxUses</td>
+                            <td>@c.ExpiresAt.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                @if (state == "Actif")
+                                {
+                                    <form method="post" class="inline-form">
+                                        <input type="hidden" name="Id" value="@Model.Id" />
+                                        <input type="hidden" name="codeId" value="@c.Id" />
+                                        <button class="btn danger small" type="submit" asp-page-handler="RevokeCode">Révoquer</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="card">
+    <h2>Transférer la propriété</h2>
+    <p class="muted">Le nouveau propriétaire pourra gérer les accès. Vous conserverez un accès éditeur révocable.</p>
+    <form method="post" asp-page-handler="Transfer" class="row" data-confirm="Transférer la propriété du projet à cette adresse email ?">
+        <input type="hidden" name="Id" value="@Model.Id" />
+        <div class="field">
+            <label>Email du nouveau propriétaire</label>
+            <input type="email" name="NewOwnerEmail" value="@Model.NewOwnerEmail" maxlength="200" required />
+        </div>
+        <button class="btn danger" type="submit">Transférer</button>
+    </form>
+</div>

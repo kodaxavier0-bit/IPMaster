@@ -1,0 +1,54 @@
+@page
+@model IPMaster.Web.Pages.Compte.MesAccesModel
+@{ ViewData["Title"] = "Mes accès"; }
+
+<h1>Mes accès</h1>
+<p class="subtitle">Liste des projets auxquels votre compte a accès, et formulaire pour rejoindre un projet avec un code fourni par son propriétaire.</p>
+
+@if (Model.Error != null) { <div class="alert error">@Model.Error</div> }
+
+<div class="grid two">
+    <div class="card">
+        <h2>Projets accessibles (@Model.Memberships.Count)</h2>
+        @if (Model.Memberships.Count == 0)
+        {
+            <p class="muted">Vous n'avez encore accès à aucun projet. Créez-en un ou utilisez un code d'accès.</p>
+            <a class="btn secondary small" asp-page="/Projets/Index">Créer un projet</a>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table>
+                    <tr><th>Projet</th><th>Rôle</th><th>Statut</th><th></th></tr>
+                    @foreach (var m in Model.Memberships)
+                    {
+                        <tr>
+                            <td><strong>@m.Project.Name</strong><div class="muted mono">@(m.Project.MainNetwork ?? "réseau non défini")</div></td>
+                            <td>@AccessRoles.Label(m.Role)</td>
+                            <td><span class="badge @(m.Project.Status == ProjectStatuses.Archive ? "danger" : "ok")">@ProjectStatuses.Label(m.Project.Status)</span></td>
+                            <td><a class="btn secondary small" asp-page="/Projets/Details" asp-route-id="@m.Project.Id">Ouvrir</a></td>
+                        </tr>
+                    }
+                </table>
+            </div>
+        }
+    </div>
+
+    <div class="card">
+        <h2>Rejoindre un projet avec un code</h2>
+        <p class="muted">Le code est fourni par le propriétaire du projet. Il se présente sous la forme <span class="mono">ABCD-EFGH-IJKL-MNOP</span> et peut être limité dans le temps, en nombre d'utilisations ou à votre adresse email.</p>
+        <form method="post" asp-page-handler="Redeem">
+            <div class="field">
+                <label for="ProjectName">Nom exact du projet *</label>
+                <input type="text" id="ProjectName" name="ProjectName" value="@Model.ProjectName" maxlength="100" required />
+            </div>
+            <div class="field">
+                <label for="Code">Code d'accès *</label>
+                <input type="text" id="Code" name="Code" value="@Model.Code" placeholder="ABCD-EFGH-IJKL-MNOP" maxlength="19" required
+                       style="text-transform:uppercase;letter-spacing:1px" />
+            </div>
+            <button class="btn" type="submit">Rejoindre le projet</button>
+        </form>
+        <p class="muted" style="margin-top:12px">En cas d'échec répété, le formulaire est bloqué pendant 15 minutes. Aucun code en clair n'est conservé par le serveur.</p>
+    </div>
+</div>

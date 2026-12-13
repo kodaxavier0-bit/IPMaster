@@ -1,0 +1,46 @@
+@page
+@model IPMaster.Web.Pages.Compte.ConnexionModel
+@{ ViewData["Title"] = "Connexion"; }
+
+<div class="auth-wrap">
+    <div class="card auth-card">
+        <span class="eyebrow">ACCÈS SÉCURISÉ</span>
+        <h1>Connexion à IP MASTER</h1>
+        <p class="subtitle">Utilisez votre compte nominatif. Aucune inscription n'est ouverte : l'administrateur crée les comptes ou vous fournit un code d'accès.</p>
+
+        @if (Model.Error != null)
+        {
+            <div class="alert error" role="alert">@Model.Error</div>
+        }
+
+        <form method="post">
+            <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+            <div class="field">
+                <label for="Email">Adresse email</label>
+                <input type="email" id="Email" name="Email" value="@Model.Email" autocomplete="username" maxlength="200" required />
+            </div>
+            <div class="field">
+                <label for="Password">Mot de passe</label>
+                <input type="password" id="Password" name="Password" autocomplete="current-password" maxlength="200" required />
+            </div>
+            <button class="btn" type="submit">Se connecter</button>
+        </form>
+
+        @if (Model.ShowSeedHint)
+        {
+            <div class="alert warn" style="margin-top:1rem">
+                <strong>Comptes d'amorçage :</strong>
+                @if (!string.IsNullOrWhiteSpace(Model.SeedOwnerEmail))
+                {
+                    <div><span class="mono">@Model.SeedOwnerEmail</span> / <span class="mono">@Model.SeedOwnerPassword</span> (administrateur)</div>
+                }
+                <div><span class="mono">@Model.SeedEmail</span> / <span class="mono">@Model.SeedPassword</span></div>
+                Changez ces mots de passe après la première connexion.
+            </div>
+        }
+
+        <p class="muted" style="margin-top:1rem">
+            Vous avez un code d'accès ? Connectez-vous d'abord, puis utilisez <strong>Mes accès → Rejoindre un projet</strong>.
+        </p>
+    </div>
+</div>

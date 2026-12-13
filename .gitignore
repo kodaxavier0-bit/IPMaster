@@ -1,0 +1,22 @@
+# .NET
+bin/
+obj/
+publish/
+*.user
+*.suo
+.vs/
+.vscode/*
+!.vscode/settings.json
+TestResults/
+coverage*.xml
+
+# Données locales et rapports générés
+src/IPMaster.Web/App_Data/*.db
+src/IPMaster.Web/App_Data/*.db-*
+src/IPMaster.Web/reports/*.pdf
+
+# Divers
+*.log
+.DS_Store
+Thumbs.db
+*.zip

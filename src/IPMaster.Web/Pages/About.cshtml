@@ -1,0 +1,79 @@
+@page
+@inject IPMaster.Web.Services.NetworkInfoService NetInfo
+@inject IPMaster.Web.Services.NetworkOptions NetOptions
+@{ ViewData["Title"] = "À propos"; }
+
+<section class="hero">
+    <div class="hero-main">
+        <span class="eyebrow">À PROPOS DU PROJET</span>
+        <h1>IP MASTER, une application réseau en C#</h1>
+        <p>
+            Application de conception, de calcul et de gestion des plans d'adressage IPv4,
+            développée en C# / .NET 8. Elle fonctionne en architecture client-serveur :
+            un serveur central et plusieurs postes connectés par IP et port.
+        </p>
+        <div class="hero-actions">
+            <a class="btn" asp-page="/Reseau">Voir la configuration réseau</a>
+            <a class="btn secondary" asp-page="/Index">Tableau de bord</a>
+        </div>
+    </div>
+    <div class="hero-status">
+        <div class="hero-status-row"><span class="dot on"></span><span>Application</span><strong>IP MASTER @NetInfo.Version</strong></div>
+        <div class="hero-status-row"><span class="dot @(NetInfo.TcpRunning ? "on" : "off")"></span><span>Serveur TCP</span><strong>@NetOptions.TcpPort</strong></div>
+        <div class="hero-status-row"><span class="dot on"></span><span>API / Web</span><strong>@NetOptions.HttpPort</strong></div>
+        <div class="hero-machine">
+            <span>@NetInfo.MachineName</span>
+            <span class="muted">@NetInfo.OperatingSystem</span>
+        </div>
+    </div>
+</section>
+
+<div class="grid two">
+    <div class="card">
+        <div class="card-head"><h2>Modules fonctionnels</h2><span class="badge">5 modules</span></div>
+        <ul>
+            <li><strong>Calculateur IPv4</strong> : réseau, masque, broadcast, plage utilisable, /31 et /32.</li>
+            <li><strong>Planificateur de sous-réseaux</strong> : FLSM et VLSM, aligné sur les frontières CIDR.</li>
+            <li><strong>Gestionnaire d'équipements</strong> : inventaire, recherche, filtres, détection des doublons.</li>
+            <li><strong>Gestion de projets</strong> : plans indépendants, calculs sauvegardés, historique.</li>
+            <li><strong>Rapports PDF</strong> : synthèse du projet, sous-réseaux, équipements, anomalies.</li>
+        </ul>
+    </div>
+
+    <div class="card">
+        <div class="card-head"><h2>Architecture client-serveur</h2><span class="badge">C# / .NET 8</span></div>
+        <div class="kv">
+            <div><span>Serveur web</span><strong>ASP.NET Core</strong></div>
+            <div><span>API REST</span><strong>/api</strong></div>
+            <div><span>Serveur TCP</span><strong>port @NetOptions.TcpPort</strong></div>
+            <div><span>Client C#</span><strong>IPMaster.Client</strong></div>
+            <div><span>Base de données</span><strong>SQLite</strong></div>
+            <div><span>PDF</span><strong>QuestPDF</strong></div>
+        </div>
+        <p class="muted">
+            Le client console <span class="mono">IPMaster.Client</span> se connecte au serveur TCP
+            par adresse IP et port. L'interface web est responsive et installable sur téléphone (PWA).
+            Les deux clients utilisent les mêmes données : projets, sous-réseaux et équipements.
+        </p>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-head"><h2>Technologies et conformité</h2><span class="badge">Cahier des charges</span></div>
+    <div class="table-wrap">
+        <table>
+            <tr><th>Besoin</th><th>Version C# retenue</th></tr>
+            <tr><td>Langage</td><td>C# / .NET 8</td></tr>
+            <tr><td>Interface web locale</td><td>ASP.NET Core Razor Pages + design responsive / PWA</td></tr>
+            <tr><td>Calculs IPv4</td><td><span class="mono">Core/IpCalculator.cs</span> et <span class="mono">Core/Validators.cs</span></td></tr>
+            <tr><td>Base de données</td><td>SQLite + Entity Framework Core</td></tr>
+            <tr><td>Rapports PDF</td><td>QuestPDF</td></tr>
+            <tr><td>Tests</td><td>xUnit (<span class="mono">tests/IPMaster.Tests</span>)</td></tr>
+            <tr><td>Communication réseau</td><td>TCP JSON (port @NetOptions.TcpPort) + API REST (port @NetOptions.HttpPort)</td></tr>
+        </table>
+    </div>
+    <p class="muted" style="margin-top:12px">
+        La détection des doublons porte uniquement sur les données enregistrées dans IP MASTER.
+        L'application ne supervise pas le réseau physique et ne découvre pas automatiquement les équipements.
+    </p>
+</div>

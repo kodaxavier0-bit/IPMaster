@@ -1,0 +1,80 @@
+@page
+@model AuditModel
+@{ ViewData["Title"] = "Journal d'audit"; }
+
+<h1>Journal d'audit</h1>
+<p class="subtitle">
+    Traçabilité de sécurité réservée aux administrateurs : connexions, échecs de connexion,
+    créations de comptes, partages, codes d'accès, imports et exports. Les 1000 dernières entrées sont affichées.
+</p>
+
+<form method="get" class="card">
+    <div class="row">
+        <div class="field">
+            <label for="Action">Action</label>
+            <select id="Action" name="Action">
+                <option value="">Toutes</option>
+                @foreach (var a in Model.Actions)
+                {
+                    <option value="@a" selected="@(Model.Action == a)">@a</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="Search">Recherche</label>
+            <input type="text" id="Search" name="Search" value="@Model.Search" placeholder="Email, détail, adresse IP" />
+        </div>
+        <div class="field">
+            <label for="From">Du</label>
+            <input type="date" id="From" name="From" value="@(Model.From?.ToString("yyyy-MM-dd"))" />
+        </div>
+        <div class="field">
+            <label for="To">Au</label>
+            <input type="date" id="To" name="To" value="@(Model.To?.ToString("yyyy-MM-dd"))" />
+        </div>
+    </div>
+    <div class="actions">
+        <button class="btn" type="submit">Filtrer</button>
+        <a class="btn secondary" asp-page="Audit">Réinitialiser</a>
+        <a class="btn secondary" asp-page="/Compte/Utilisateurs">Gérer les comptes</a>
+    </div>
+</form>
+
+<div class="card">
+    <div class="card-head">
+        <h2>Événements (@Model.Entries.Count)</h2>
+    </div>
+    @if (Model.Entries.Count == 0)
+    {
+        <p class="muted">Aucun événement ne correspond aux filtres.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <tr><th>Date</th><th>Action</th><th>Compte</th><th>Projet</th><th>Adresse IP</th><th>Détails</th></tr>
+                @foreach (var e in Model.Entries)
+                {
+                    <tr>
+                        <td>@e.CreatedAt.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                        <td><span class="badge @(e.Action.EndsWith("_FAIL") ? "danger" : e.Action.Contains("DELETE") ? "warn" : "")">@e.Action</span></td>
+                        <td>
+                            @if (e.User != null)
+                            {
+                                <div>@e.User.DisplayName</div>
+                                <div class="muted mono">@e.User.Email</div>
+                            }
+                            else
+                            {
+                                <span class="muted">—</span>
+                            }
+                        </td>
+                        <td>@(e.Project?.Name ?? (e.ProjectId.HasValue ? $"#{e.ProjectId}" : "—"))</td>
+                        <td class="mono">@(e.IpAddress ?? "—")</td>
+                        <td>@(e.Details ?? "—")</td>
+                    </tr>
+                }
+            </table>
+        </div>
+    }
+</div>

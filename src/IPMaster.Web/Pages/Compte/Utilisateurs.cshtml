@@ -1,0 +1,94 @@
+@page
+@model IPMaster.Web.Pages.Compte.UtilisateursModel
+@{
+    ViewData["Title"] = "Administration des comptes";
+}
+
+<h1>Administration des comptes</h1>
+<p class="subtitle">Créez, désactivez et réinitialisez les comptes. L'administrateur ne peut pas lire le contenu des projets sans accès explicite.</p>
+
+@if (Model.Error != null) { <div class="alert error">@Model.Error</div> }
+
+<form method="post" asp-page-handler="Create" class="card">
+    <h2>Créer un compte</h2>
+    <div class="row">
+        <div class="field">
+            <label>Nom affiché *</label>
+            <input type="text" name="DisplayName" value="@Model.DisplayName" maxlength="120" />
+        </div>
+        <div class="field">
+            <label>Adresse email *</label>
+            <input type="email" name="Email" value="@Model.Email" maxlength="200" />
+        </div>
+        <div class="field">
+            <label>Mot de passe provisoire *</label>
+            <input type="text" name="Password" value="@Model.Password" minlength="10" maxlength="200" />
+        </div>
+        <div class="field">
+            <label>Rôle global</label>
+            <select name="Role">
+                <option value="USER">Utilisateur</option>
+                <option value="ADMIN">Administrateur</option>
+            </select>
+        </div>
+    </div>
+    <button class="btn" type="submit">Créer le compte</button>
+</form>
+
+<div class="card">
+    <h2>Comptes (@Model.Users.Count)</h2>
+    <div class="table-wrap">
+        <table>
+            <tr><th>Nom</th><th>Email</th><th>Rôle</th><th>État</th><th>Dernière connexion</th><th>Actions</th></tr>
+            @foreach (var u in Model.Users)
+            {
+                var isUser = u.GlobalRole == "USER";
+                <tr>
+                    <td>@u.DisplayName @if (u.MustChangePassword) { <span class="badge">doit changer</span> }</td>
+                    <td class="mono">@u.Email</td>
+                    <td>
+                        <form method="post" asp-page-handler="Role" class="inline-form">
+                            <input type="hidden" name="id" value="@u.Id" />
+                            <select name="role" onchange="this.form.submit()">
+                                @if (isUser)
+                                {
+                                    <option value="USER" selected>Utilisateur</option>
+                                    <option value="ADMIN">Administrateur</option>
+                                }
+                                else
+                                {
+                                    <option value="USER">Utilisateur</option>
+                                    <option value="ADMIN" selected>Administrateur</option>
+                                }
+                            </select>
+                        </form>
+                    </td>
+                    <td>
+                        @if (u.IsActive)
+                        {
+                            <span class="badge">Actif</span>
+                        }
+                        else
+                        {
+                            <span class="badge danger">Désactivé</span>
+                        }
+                    </td>
+                    <td>@(u.LastLoginAt?.ToString("dd/MM/yyyy HH:mm") ?? "jamais")</td>
+                    <td>
+                        <div class="actions" style="margin:0">
+                            <form method="post" asp-page-handler="Toggle" class="inline-form">
+                                <input type="hidden" name="id" value="@u.Id" />
+                                <button class="btn secondary small" type="submit">@(u.IsActive ? "Désactiver" : "Réactiver")</button>
+                            </form>
+                            <form method="post" asp-page-handler="Reset" class="inline-form">
+                                <input type="hidden" name="id" value="@u.Id" />
+                                <input type="text" name="newPassword" placeholder="Nouveau mot de passe" minlength="10" maxlength="200" style="max-width:220px" />
+                                <button class="btn secondary small" type="submit">Réinitialiser</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </table>
+    </div>
+</div>

@@ -1,0 +1,17 @@
+# Équivalent C# du fichier requirements.txt : dépendances du projet (restaurées automatiquement par « dotnet restore »)
+Runtime / SDK : .NET 8 SDK (https://dotnet.microsoft.com/download/dotnet/8.0)
+
+src/IPMaster.Web :
+  Microsoft.EntityFrameworkCore.Sqlite 8.0.11   (SQLite + Entity Framework Core)
+  QuestPDF 2024.10.4                             (génération des PDF, licence Community)
+
+src/IPMaster.Protocol :
+  aucune dépendance externe (protocole JSON partagé, NetClient)
+
+src/IPMaster.Client :
+  aucune dépendance externe (client console C#, référence IPMaster.Protocol)
+
+tests/IPMaster.Tests :
+  xunit 2.9.2
+  xunit.runner.visualstudio 2.8.2
+  Microsoft.NET.Test.Sdk 17.11.1

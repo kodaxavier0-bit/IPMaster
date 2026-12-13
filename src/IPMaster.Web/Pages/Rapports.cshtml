@@ -1,0 +1,69 @@
+@page
+@model RapportsModel
+@{ ViewData["Title"] = "Rapports"; }
+
+<h1>Rapports PDF</h1>
+<p class="subtitle">Consultez le récapitulatif d'un projet, générez le rapport d'adressage ou le dossier de passation complet.</p>
+
+@if (Model.Projects.Count == 0)
+{
+    <div class="card">
+        <p>Aucun projet accessible.</p>
+        <a class="btn" asp-page="/Projets/Index">Créer un projet</a>
+    </div>
+    return;
+}
+
+@if (Model.Error != null) { <div class="alert error">@Model.Error</div> }
+
+<form method="get" class="card">
+    <div class="row">
+        <div class="field">
+            <label for="ProjectId">Projet</label>
+            <select id="ProjectId" name="ProjectId" onchange="this.form.submit()">
+                @foreach (var p in Model.Projects)
+                {
+                    <option value="@p.Id" selected="@(Model.ProjectId == p.Id)">@p.Name</option>
+                }
+            </select>
+        </div>
+    </div>
+    <button class="btn secondary" type="submit">Afficher le récapitulatif</button>
+</form>
+
+@if (Model.Summary != null)
+{
+    var s = Model.Summary;
+    <div class="card">
+        <h2>Récapitulatif avant génération</h2>
+        <table>
+            <tr><td>Projet</td><td><strong>@s.Project.Name</strong></td></tr>
+            <tr><td>Description</td><td>@(s.Project.Description ?? "—")</td></tr>
+            <tr><td>Mode / statut</td><td>@ProjectModes.Label(s.Project.Mode) · @ProjectStatuses.Label(s.Project.Status) · version @s.Project.Version</td></tr>
+            <tr><td>Réseau principal</td><td class="mono">@(s.Project.MainNetwork ?? "non défini")</td></tr>
+            <tr><td>Sous-réseaux</td><td>@s.SubnetCount</td></tr>
+            <tr><td>Équipements</td><td>@s.DeviceCount</td></tr>
+            <tr><td>Calculs sauvegardés</td><td>@s.CalculationCount</td></tr>
+            <tr><td>Plages non allouées</td><td class="mono">@(s.FreeRanges.Count == 0 ? "—" : string.Join(" ; ", s.FreeRanges))</td></tr>
+            <tr><td>Complétude des données</td><td>@s.Completeness.Score % (@s.Completeness.CompleteDevices/@s.Completeness.ActiveDevices complets)</td></tr>
+            <tr><td>Anomalies détectées</td><td>@s.Anomalies.Count</td></tr>
+        </table>
+        @if (s.Anomalies.Count > 0)
+        {
+            <div class="alert warn" style="margin-top:12px">
+                <ul>@foreach (var a in s.Anomalies) { <li>@a</li> }</ul>
+            </div>
+        }
+        <div class="actions">
+            <form method="post" style="margin:0">
+                <input type="hidden" name="ProjectId" value="@s.Project.Id" />
+                <button class="btn" type="submit" asp-page-handler="Generate">Générer le rapport PDF</button>
+            </form>
+            <form method="post" style="margin:0">
+                <input type="hidden" name="ProjectId" value="@s.Project.Id" />
+                <button class="btn secondary" type="submit" asp-page-handler="Handover">Générer le dossier de passation</button>
+            </form>
+            <a class="btn secondary" asp-page="/Journal" asp-route-projectId="@s.Project.Id">Consulter le journal</a>
+        </div>
+    </div>
+}

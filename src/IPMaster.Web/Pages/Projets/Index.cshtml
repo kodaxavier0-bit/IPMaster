@@ -1,0 +1,100 @@
+@page
+@model IPMaster.Web.Pages.Projets.IndexModel
+@{ ViewData["Title"] = "Gestion des projets"; }
+
+<h1>Gestion des projets</h1>
+<p class="subtitle">Chaque projet conserve son plan d'adressage, ses sous-réseaux, ses équipements et son journal. Seuls les projets auxquels vous avez accès apparaissent ici.</p>
+
+@if (Model.Error != null) { <div class="alert error">@Model.Error</div> }
+
+<div class="grid two">
+    <form method="post" class="card">
+        <h2>Créer un projet</h2>
+        <div class="row">
+            <div class="field">
+                <label>Nom du projet *</label>
+                <input type="text" name="Name" value="@Model.Name" maxlength="100" />
+            </div>
+            <div class="field">
+                <label>Réseau principal (CIDR, optionnel)</label>
+                <input type="text" name="MainNetwork" value="@Model.MainNetwork" placeholder="192.168.10.0/24" maxlength="18" />
+            </div>
+        </div>
+        <div class="row">
+            <div class="field">
+                <label>Mode</label>
+                <select name="Mode">
+                    <option value="GREENFIELD">Conception (greenfield)</option>
+                    <option value="BROWNFIELD">Reprise (brownfield)</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>Statut initial</label>
+                <select name="Status">
+                    <option value="BROUILLON">Brouillon</option>
+                    <option value="INVENTAIRE">Inventaire</option>
+                    <option value="ACTIF">Actif</option>
+                </select>
+            </div>
+        </div>
+        <div class="field">
+            <label>Description</label>
+            <input type="text" name="Description" value="@Model.Description" maxlength="500" />
+        </div>
+        <button class="btn" type="submit" asp-page-handler="Create">Créer le projet</button>
+    </form>
+
+    <div class="card">
+        <h2>Besoin d'aide ?</h2>
+        <p class="muted">Pour un réseau neuf, l'assistant génère les sous-réseaux et les équipements. Pour un réseau existant, importez un CSV ou utilisez la saisie rapide.</p>
+        <div class="actions">
+            <a class="btn secondary small" asp-page="/Assistant">Assistant conception</a>
+            <a class="btn secondary small" asp-page="/Import">Reprise / import</a>
+            <a class="btn secondary small" asp-page="/Compte/MesAcces">Rejoindre avec un code</a>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Projets accessibles (@Model.Projects.Count)</h2>
+    @if (Model.Projects.Count == 0)
+    {
+        <p class="muted">Aucun projet pour le moment. Créez votre premier projet ci-dessus.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+        <table>
+            <tr><th>Nom</th><th>Mode</th><th>Statut</th><th>Réseau</th><th>Équipements</th><th>Mon rôle</th><th>Modifié le</th><th>Actions</th></tr>
+            @foreach (var p in Model.Projects)
+            {
+                var role = Model.Roles.TryGetValue(p.Id, out var r) ? r : "";
+                <tr>
+                    <td>
+                        <a asp-page="Details" asp-route-id="@p.Id"><strong>@p.Name</strong></a>
+                        <div class="muted">v@p.Version · @(p.OwnerName ?? "sans propriétaire")</div>
+                    </td>
+                    <td><span class="badge">@ProjectModes.Label(p.Mode)</span></td>
+                    <td><span class="badge @(p.Status == ProjectStatuses.Archive ? "danger" : p.Status == ProjectStatuses.Actif ? "ok" : "warn")">@ProjectStatuses.Label(p.Status)</span></td>
+                    <td class="mono">@(p.MainNetwork ?? "—")</td>
+                    <td>@p.DeviceCount <span class="muted">/ @p.SubnetCount sous-réseaux</span></td>
+                    <td>@AccessRoles.Label(role)</td>
+                    <td>@p.UpdatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>
+                        <div class="actions" style="margin:0">
+                            <a class="btn secondary small" asp-page="Details" asp-route-id="@p.Id">Consulter</a>
+                            @if (AccessService.CanManage(role))
+                            {
+                                <a class="btn secondary small" asp-page="Membres" asp-route-id="@p.Id">Partager</a>
+                                <form method="post" data-confirm="Supprimer le projet « @p.Name » avec tous ses sous-réseaux, équipements et calculs ? Cette action est définitive.">
+                                    <button class="btn danger small" type="submit" asp-page-handler="Delete" asp-route-id="@p.Id">Supprimer</button>
+                                </form>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+        </table>
+        </div>
+    }
+</div>

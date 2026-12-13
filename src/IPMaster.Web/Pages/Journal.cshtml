@@ -1,0 +1,175 @@
+@page
+@model JournalModel
+@{
+    ViewData["Title"] = "Journal de travaux";
+    string StatusLabel(string? s) => s switch
+    {
+        "OUVERT" => "Ouvert",
+        "EN_COURS" => "En cours",
+        _ => "Résolu"
+    };
+}
+
+<h1>Journal de travaux</h1>
+<p class="subtitle">
+    Mémoire des interventions et des changements du réseau : créations, modifications, imports,
+    vérifications et notes d'équipe. Les entrées automatiques sont écrites par le serveur.
+</p>
+
+@if (Model.Projects.Count == 0)
+{
+    <div class="card">
+        <p>Aucun projet accessible.</p>
+        <a class="btn" asp-page="/Projets/Index">Créer un projet</a>
+    </div>
+    return;
+}
+
+@if (Model.Error != null) { <div class="alert error">@Model.Error</div> }
+
+<form method="get" class="card">
+    <div class="row">
+        <div class="field">
+            <label for="ProjectId">Projet</label>
+            <select id="ProjectId" name="ProjectId" onchange="this.form.submit()">
+                @foreach (var p in Model.Projects)
+                {
+                    <option value="@p.Id" selected="@(Model.ProjectId == p.Id)">@p.Name</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="Category">Catégorie</label>
+            <select id="Category" name="Category">
+                <option value="">Toutes</option>
+                @foreach (var c in JournalCategories.All)
+                {
+                    <option value="@c" selected="@(Model.Category == c)">@JournalCategories.Label(c)</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="Status">Statut</label>
+            <select id="Status" name="Status">
+                <option value="">Tous</option>
+                <option value="OUVERT" selected="@(Model.Status == "OUVERT")">Ouvert</option>
+                <option value="EN_COURS" selected="@(Model.Status == "EN_COURS")">En cours</option>
+                <option value="RESOLU" selected="@(Model.Status == "RESOLU")">Résolu</option>
+            </select>
+        </div>
+        <div class="field">
+            <label for="Text">Recherche</label>
+            <input type="text" id="Text" name="Text" value="@Model.Text" placeholder="Titre, description, session" />
+        </div>
+        <div class="field">
+            <label for="From">Du</label>
+            <input type="date" id="From" name="From" value="@(Model.From?.ToString("yyyy-MM-dd"))" />
+        </div>
+        <div class="field">
+            <label for="To">Au</label>
+            <input type="date" id="To" name="To" value="@(Model.To?.ToString("yyyy-MM-dd"))" />
+        </div>
+    </div>
+    <div class="actions">
+        <button class="btn" type="submit">Filtrer</button>
+        <a class="btn secondary" asp-page="Journal" asp-route-projectId="@Model.ProjectId">Réinitialiser</a>
+        <a class="btn secondary" asp-page="/Rapports" asp-route-projectId="@Model.ProjectId">Dossier de passation PDF</a>
+    </div>
+</form>
+
+@if (Model.CanEdit)
+{
+    <form method="post" asp-page-handler="Add" class="card">
+        <input type="hidden" name="projectId" value="@Model.ProjectId" />
+        <h2>Ajouter une entrée manuelle</h2>
+        <div class="row">
+            <div class="field">
+                <label for="AddCategory">Catégorie</label>
+                <select id="AddCategory" name="AddCategory">
+                    @foreach (var c in JournalCategories.Manual)
+                    {
+                        <option value="@c" selected="@(Model.AddCategory == c)">@JournalCategories.Label(c)</option>
+                    }
+                </select>
+            </div>
+            <div class="field">
+                <label for="AddStatus">Statut</label>
+                <select id="AddStatus" name="AddStatus">
+                    <option value="OUVERT" selected="@(Model.AddStatus == "OUVERT")">Ouvert</option>
+                    <option value="EN_COURS" selected="@(Model.AddStatus == "EN_COURS")">En cours</option>
+                    <option value="RESOLU" selected="@(Model.AddStatus == "RESOLU")">Résolu</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="AddSession">Session / intervention</label>
+                <input type="text" id="AddSession" name="AddSession" value="@Model.AddSession" maxlength="200" placeholder="Ex. intervention du 12/06 matin" />
+            </div>
+        </div>
+        <div class="field">
+            <label for="AddTitle">Titre *</label>
+            <input type="text" id="AddTitle" name="AddTitle" value="@Model.AddTitle" maxlength="200" required />
+        </div>
+        <div class="field">
+            <label for="AddDescription">Description</label>
+            <textarea id="AddDescription" name="AddDescription" rows="3" maxlength="4000">@Model.AddDescription</textarea>
+        </div>
+        <button class="btn" type="submit">Ajouter au journal</button>
+    </form>
+}
+
+<div class="card">
+    <div class="card-head">
+        <h2>Entrées (@Model.Entries.Count)</h2>
+        <form method="post" asp-page-handler="Export" style="margin:0">
+            <input type="hidden" name="projectId" value="@Model.ProjectId" />
+            <input type="hidden" name="Category" value="@Model.Category" />
+            <input type="hidden" name="Status" value="@Model.Status" />
+            <input type="hidden" name="Text" value="@Model.Text" />
+            <input type="hidden" name="From" value="@(Model.From?.ToString("yyyy-MM-dd"))" />
+            <input type="hidden" name="To" value="@(Model.To?.ToString("yyyy-MM-dd"))" />
+            <button class="btn secondary small" type="submit">Exporter en CSV</button>
+        </form>
+    </div>
+
+    @if (Model.Entries.Count == 0)
+    {
+        <p class="muted">Aucune entrée ne correspond aux filtres.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <tr><th>Date</th><th>Catégorie</th><th>Source</th><th>Statut</th><th>Auteur</th><th>Entrée</th></tr>
+                @foreach (var e in Model.Entries)
+                {
+                    <tr>
+                        <td>@e.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td><span class="badge">@JournalCategories.Label(e.Category)</span></td>
+                        <td>@(e.Source == "MANUAL" ? "Manuel" : "Automatique")</td>
+                        <td><span class="badge @(e.Status == "RESOLU" ? "ok" : e.Status == "EN_COURS" ? "warn" : "danger")">@StatusLabel(e.Status)</span></td>
+                        <td>@(e.User?.DisplayName ?? "Système")</td>
+                        <td>
+                            <strong>@e.Title</strong>
+                            @if (!string.IsNullOrWhiteSpace(e.Description))
+                            {
+                                <div class="muted">@e.Description</div>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(e.SessionLabel))
+                            {
+                                <div class="muted">Session : @e.SessionLabel</div>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(e.BeforeState) || !string.IsNullOrWhiteSpace(e.AfterState))
+                            {
+                                <details class="details">
+                                    <summary>Détail avant / après</summary>
+                                    @if (!string.IsNullOrWhiteSpace(e.BeforeState)) { <div class="mono">Avant : @e.BeforeState</div> }
+                                    @if (!string.IsNullOrWhiteSpace(e.AfterState)) { <div class="mono">Après : @e.AfterState</div> }
+                                </details>
+                            }
+                        </td>
+                    </tr>
+                }
+            </table>
+        </div>
+    }
+</div>

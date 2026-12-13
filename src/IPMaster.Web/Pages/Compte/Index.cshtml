@@ -1,0 +1,42 @@
+@page
+@model IPMaster.Web.Pages.Compte.IndexModel
+@{ ViewData["Title"] = "Mon compte"; }
+
+<h1>Mon compte</h1>
+<p class="subtitle">Gérez votre identité et votre mot de passe. Le mot de passe doit contenir au moins 10 caractères, dont une lettre et un chiffre.</p>
+
+@if (Model.MustChange)
+{
+    <div class="alert warn">Vous devez changer votre mot de passe avant de continuer.</div>
+}
+@if (Model.Error != null) { <div class="alert error">@Model.Error</div> }
+
+<div class="grid two">
+    <div class="card">
+        <h2>Informations du compte</h2>
+        <table>
+            <tr><th>Nom affiché</th><td>@Model.DisplayName</td></tr>
+            <tr><th>Adresse email</th><td class="mono">@Model.Email</td></tr>
+            <tr><th>Rôle global</th><td>@Model.GlobalRole</td></tr>
+        </table>
+    </div>
+
+    <div class="card">
+        <h2>Changer le mot de passe</h2>
+        <form method="post">
+            <div class="field">
+                <label for="CurrentPassword">Mot de passe actuel</label>
+                <input type="password" id="CurrentPassword" name="CurrentPassword" autocomplete="current-password" required />
+            </div>
+            <div class="field">
+                <label for="NewPassword">Nouveau mot de passe</label>
+                <input type="password" id="NewPassword" name="NewPassword" autocomplete="new-password" minlength="10" required />
+            </div>
+            <div class="field">
+                <label for="ConfirmPassword">Confirmer le nouveau mot de passe</label>
+                <input type="password" id="ConfirmPassword" name="ConfirmPassword" autocomplete="new-password" minlength="10" required />
+            </div>
+            <button class="btn" type="submit">Mettre à jour le mot de passe</button>
+        </form>
+    </div>
+</div>

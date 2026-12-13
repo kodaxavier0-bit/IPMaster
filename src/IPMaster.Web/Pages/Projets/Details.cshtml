@@ -1,0 +1,278 @@
+@page "{id:int}"
+@model IPMaster.Web.Pages.Projets.DetailsModel
+@{ ViewData["Title"] = Model.Project?.Name ?? "Projet"; }
+
+@if (Model.Denied)
+{
+    <div class="alert error">Vous n'avez pas accès à ce projet. Demandez au propriétaire de vous accorder un accès.</div>
+    <a class="btn secondary" asp-page="Index">Retour aux projets</a>
+    return;
+}
+
+@if (Model.Project == null)
+{
+    <div class="alert error">Projet introuvable.</div>
+    <a class="btn secondary" asp-page="Index">Retour aux projets</a>
+    return;
+}
+
+@{ var p = Model.Project; var frozen = p.Status == ProjectStatuses.Archive; }
+
+<h1>@p.Name</h1>
+<p class="subtitle">
+    <span class="badge">@ProjectModes.Label(p.Mode)</span>
+    <span class="badge @(frozen ? "danger" : p.Status == ProjectStatuses.Actif ? "ok" : "warn")">@ProjectStatuses.Label(p.Status)</span>
+    <span class="badge">Version @p.Version</span>
+    <span class="badge">Mon rôle : @AccessRoles.Label(Model.Role)</span>
+    <br />
+    Réseau principal : <span class="mono">@(p.MainNetwork ?? "non défini")</span> —
+    créé le @p.CreatedAt.ToString("dd/MM/yyyy"), modifié le @p.UpdatedAt.ToString("dd/MM/yyyy HH:mm")
+</p>
+
+@if (Model.Error != null) { <div class="alert error">@Model.Error</div> }
+
+@if (frozen)
+{
+    <div class="alert warn">Ce projet est archivé : il est en lecture seule. Vous pouvez toujours le consulter, l'exporter et le partager.</div>
+}
+
+@if (Model.Completeness is { } c)
+{
+    <div class="card">
+        <div class="card-head">
+            <h2>Complétude des données</h2>
+            <span class="badge @(c.Score >= 80 ? "ok" : c.Score >= 50 ? "warn" : "danger")">@c.Score %</span>
+        </div>
+        <p class="muted">@c.CompleteDevices / @c.ActiveDevices équipements complets · IP manquantes : @c.MissingIp · Sous-réseaux manquants : @c.MissingSubnet · Hors plage : @c.OutOfRange · Non vérifiés : @c.NotVerified</p>
+        @if (c.Points.Count > 0)
+        {
+            <details class="details">
+                <summary>@c.Points.Count point(s) à traiter</summary>
+                <ul class="plain">
+                    @foreach (var point in c.Points.Take(50))
+                    {
+                        <li><span class="badge @(point.Priority == "Haute" ? "danger" : point.Priority == "Moyenne" ? "warn" : "")">@point.Priority</span> @point.Message</li>
+                    }
+                </ul>
+            </details>
+        }
+    </div>
+}
+
+@if (Model.Anomalies.Count > 0)
+{
+    <div class="alert warn">
+        <strong>Anomalies détectées dans l'inventaire :</strong>
+        <ul>@foreach (var a in Model.Anomalies) { <li>@a</li> }</ul>
+    </div>
+}
+
+<form method="post" class="card">
+    <h2>Informations du projet</h2>
+    @if (Model.CanEdit)
+    {
+        <div class="row">
+            <div class="field">
+                <label>Nom *</label>
+                <input type="text" name="Name" value="@Model.Name" maxlength="100" />
+            </div>
+            <div class="field">
+                <label>Réseau principal (CIDR)</label>
+                <input type="text" name="MainNetwork" value="@Model.MainNetwork" maxlength="18" />
+            </div>
+        </div>
+        <div class="field">
+            <label>Description</label>
+            <input type="text" name="Description" value="@Model.Description" maxlength="500" />
+        </div>
+        <div class="row">
+            <div class="field">
+                <label>Mode</label>
+                <select name="Mode">
+                    <option value="GREENFIELD" selected="@(p.Mode == ProjectModes.Greenfield)">Conception (greenfield)</option>
+                    <option value="BROWNFIELD" selected="@(p.Mode == ProjectModes.Brownfield)">Reprise (brownfield)</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>Statut</label>
+                <select name="Status">
+                    @foreach (var st in ProjectStatuses.All)
+                    {
+                        if (st == ProjectStatuses.Archive) { continue; }
+                        <option value="@st" selected="@(p.Status == st)">@ProjectStatuses.Label(st)</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="actions">
+            <button class="btn" type="submit" asp-page-handler="Update" asp-route-id="@p.Id">Enregistrer les modifications</button>
+            <a class="btn secondary" asp-page="/Equipements/Index" asp-route-projectId="@p.Id">Gérer les équipements</a>
+            <a class="btn secondary" asp-page="/Journal" asp-route-projectId="@p.Id">Ouvrir le journal</a>
+            <a class="btn secondary" asp-page="/Rapports" asp-route-projectId="@p.Id">Générer un rapport</a>
+            @if (Model.CanManage)
+            {
+                <a class="btn secondary" asp-page="Membres" asp-route-id="@p.Id">Partage &amp; codes d'accès</a>
+            }
+        </div>
+    }
+    else
+    {
+        <table>
+            <tr><th>Description</th><td>@(p.Description ?? "—")</td></tr>
+            <tr><th>Réseau principal</th><td class="mono">@(p.MainNetwork ?? "non défini")</td></tr>
+            <tr><th>Propriétaire</th><td>@(p.Owner?.DisplayName ?? "—")</td></tr>
+        </table>
+        <div class="actions">
+            <a class="btn secondary" asp-page="/Equipements/Index" asp-route-projectId="@p.Id">Consulter les équipements</a>
+            <a class="btn secondary" asp-page="/Journal" asp-route-projectId="@p.Id">Consulter le journal</a>
+        </div>
+    }
+</form>
+
+@if (Model.CanManage && !frozen)
+{
+    <div class="grid two">
+        <div class="card">
+            <h2>Changer le statut</h2>
+            <form method="post" class="row">
+                <div class="field">
+                    <select name="status">
+                        @foreach (var st in ProjectStatuses.All)
+                        {
+                            if (st == ProjectStatuses.Archive) { continue; }
+                            <option value="@st" selected="@(p.Status == st)">@ProjectStatuses.Label(st)</option>
+                        }
+                    </select>
+                </div>
+                <button class="btn secondary" type="submit" asp-page-handler="Status" asp-route-id="@p.Id">Appliquer</button>
+            </form>
+        </div>
+        <div class="card">
+            <h2>Archiver</h2>
+            <p class="muted">L'archivage rend le projet en lecture seule, sans supprimer les données.</p>
+            <form method="post" data-confirm="Archiver le projet « @p.Name » ? Il passera en lecture seule.">
+                <button class="btn secondary" type="submit" asp-page-handler="Archive" asp-route-id="@p.Id">Archiver le projet</button>
+            </form>
+        </div>
+    </div>
+}
+
+<div class="card">
+    <h2>Sous-réseaux (@p.Subnets.Count)</h2>
+    @if (p.Subnets.Count == 0)
+    {
+        <p class="muted">Aucun sous-réseau. Utilisez le <a asp-page="/Subnetting">planificateur</a> ou l'<a asp-page="/Assistant">assistant de conception</a>.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+        <table>
+            <tr><th>Nom</th><th>Adresse réseau</th><th>CIDR</th><th>Masque</th><th>Broadcast</th><th>Hôtes requis</th><th>Équipements</th></tr>
+            @foreach (var s in p.Subnets.OrderBy(s => Model.SortKey(s.NetworkAddress)))
+            {
+                <tr>
+                    <td>@s.Name @if (s.IsArchived) { <span class="badge danger">archivé</span> }</td>
+                    <td class="mono">@s.NetworkAddress</td>
+                    <td class="mono">/@s.Prefix</td>
+                    <td class="mono">@s.Netmask</td>
+                    <td class="mono">@s.Broadcast</td>
+                    <td>@s.HostsRequired</td>
+                    <td>@p.Devices.Count(d => d.SubnetId == s.Id && !d.IsArchived)</td>
+                </tr>
+            }
+        </table>
+        </div>
+    }
+</div>
+
+<div class="card">
+    <h2>Équipements enregistrés (@p.Devices.Count(d => !d.IsArchived))</h2>
+    @if (!p.Devices.Any(d => !d.IsArchived))
+    {
+        <p class="muted">Aucun équipement enregistré.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+        <table>
+            <tr><th>Nom</th><th>Adresse IP</th><th>Type</th><th>Service</th><th>Complétude</th><th>Provenance</th><th>Statut</th></tr>
+            @foreach (var d in p.Devices.Where(d => !d.IsArchived).OrderBy(d => Model.SortKey(d.IpAddress)))
+            {
+                <tr>
+                    <td>@d.Name</td>
+                    <td class="mono">@(string.IsNullOrWhiteSpace(d.IpAddress) ? "—" : d.IpAddress)</td>
+                    <td>@d.DeviceType</td>
+                    <td>@(d.Department ?? "—")</td>
+                    <td><span class="badge @(d.DataStatus == DeviceDataStatuses.Complet ? "ok" : "warn")">@d.DataStatus</span></td>
+                    <td>@Provenances.Label(d.Provenance)</td>
+                    <td><span class="badge">@d.Status</span></td>
+                </tr>
+            }
+        </table>
+        </div>
+    }
+</div>
+
+<div class="card">
+    <div class="card-head">
+        <h2>Dernières entrées du journal</h2>
+        <a class="btn secondary small" asp-page="/Journal" asp-route-projectId="@p.Id">Tout voir</a>
+    </div>
+    @if (Model.RecentJournal.Count == 0)
+    {
+        <p class="muted">Aucune entrée pour le moment.</p>
+    }
+    else
+    {
+        <ul class="plain">
+            @foreach (var e in Model.RecentJournal)
+            {
+                <li>
+                    <span class="muted">@e.CreatedAt.ToString("dd/MM/yyyy HH:mm")</span> —
+                    <span class="badge">@JournalCategories.Label(e.Category)</span>
+                    <strong>@e.Title</strong>
+                    @if (!string.IsNullOrWhiteSpace(e.Description)) { <div class="muted">@e.Description</div> }
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+<div class="card">
+    <h2>Calculs sauvegardés (@p.Calculations.Count)</h2>
+    @if (p.Calculations.Count == 0)
+    {
+        <p class="muted">Aucun calcul sauvegardé. Utilisez le <a asp-page="/Calculateur">calculateur IPv4</a>.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+        <table>
+            <tr><th>Date</th><th>Adresse saisie</th><th>Réseau</th><th>Masque</th><th>Plage utilisable</th><th>Broadcast</th><th>Hôtes</th></tr>
+            @foreach (var calc in p.Calculations.OrderByDescending(x => x.CreatedAt))
+            {
+                <tr>
+                    <td>@calc.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td class="mono">@calc.InputAddress/@calc.Prefix</td>
+                    <td class="mono">@calc.Network</td>
+                    <td class="mono">@calc.Mask</td>
+                    <td class="mono">@calc.FirstUsable – @calc.LastUsable</td>
+                    <td class="mono">@calc.Broadcast</td>
+                    <td>@calc.UsableHosts.ToString("N0")</td>
+                </tr>
+            }
+        </table>
+        </div>
+    }
+</div>
+
+@if (Model.CanManage)
+{
+    <div class="card">
+        <h2>Zone de suppression</h2>
+        <p class="muted">La suppression est définitive. Pour conserver l'historique, préférez l'archivage.</p>
+        <form method="post" data-confirm="Supprimer le projet « @p.Name » avec tous ses sous-réseaux, équipements et calculs ? Cette action est définitive.">
+            <button class="btn danger" type="submit" asp-page-handler="Delete" asp-route-id="@p.Id">Supprimer ce projet</button>
+        </form>
+    </div>
+}

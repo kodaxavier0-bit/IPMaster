@@ -1,0 +1,208 @@
+@page
+@model ConnexionModel
+@{
+    ViewData["Title"] = "Connexion mobile";
+    var currentAddress = Model.CurrentHost;
+    var httpUrl = $"http://{currentAddress}:{Model.Options.HttpPort}";
+}
+
+<section class="hero">
+    <div class="hero-main">
+        <span class="eyebrow">CLIENT MOBILE · MULTI-POSTES</span>
+        <h1>Connectez un téléphone ou un second PC au serveur IP MASTER</h1>
+        <p>
+            Le serveur C# reste sur le poste principal. Les autres postes s'y connectent avec
+            une <strong>adresse IP et un numéro de port</strong> : téléphone → PC, PC → PC ou
+            téléphone → téléphone (les deux passent par le même serveur).
+        </p>
+        <div class="hero-actions">
+            <button class="btn" type="button" data-share="@httpUrl" data-share-title="IP MASTER">
+                Partager l'adresse du serveur
+            </button>
+            <a class="btn secondary" asp-page="/Reseau">Guide réseau complet</a>
+        </div>
+    </div>
+    <div class="hero-status">
+        <div class="hero-status-row">
+            <span class="dot @(Model.Info.TcpRunning ? "on" : "off")"></span>
+            <span>Serveur TCP</span>
+            <strong>@(Model.Info.TcpRunning ? $"PORT {Model.Options.TcpPort}" : "ARRÊTÉ")</strong>
+        </div>
+        <div class="hero-status-row">
+            <span class="dot on"></span>
+            <span>Interface web / API</span>
+            <strong>PORT @Model.Options.HttpPort</strong>
+        </div>
+        <div class="hero-status-row">
+            <span class="dot @(Model.Info.ConnectedClients > 0 ? "on" : "idle")"></span>
+            <span>Clients connectés</span>
+            <strong>@Model.Info.ConnectedClients</strong>
+        </div>
+        <div class="hero-machine">
+            <span>@Model.Info.MachineName</span>
+            <span class="muted">@Model.Info.OperatingSystem</span>
+        </div>
+    </div>
+</section>
+
+<div class="grid two cnx-grid">
+    <div class="card">
+        <div class="card-head">
+            <h2>Serveur actuel</h2>
+            <span class="badge ok"><span class="dot on"></span> en ligne</span>
+        </div>
+        <p class="muted">
+            La page que vous consultez est servie par ce serveur. C'est l'adresse à saisir
+            sur le téléphone ou sur le second PC du même réseau.
+        </p>
+
+        <div class="copy-list">
+            <div class="copy-row">
+                <div>
+                    <span class="copy-label">Téléphone / navigateur (HTTP)</span>
+                    <span class="mono copy-value">@httpUrl</span>
+                </div>
+                <button class="btn small secondary" type="button" data-copy="@httpUrl">Copier</button>
+            </div>
+            <div class="copy-row">
+                <div>
+                    <span class="copy-label">Client console C# (TCP)</span>
+                    <span class="mono copy-value">@currentAddress:@Model.Options.TcpPort</span>
+                </div>
+                <button class="btn small secondary" type="button" data-copy="@currentAddress:@Model.Options.TcpPort">Copier</button>
+            </div>
+        </div>
+
+        <div class="kv">
+            <div><span>Machine</span><strong>@Model.Info.MachineName</strong></div>
+            <div><span>Version</span><strong>IP MASTER @Model.Info.Version</strong></div>
+            <div><span>Port HTTP</span><strong>@Model.Options.HttpPort</strong></div>
+            <div><span>Port TCP</span><strong>@Model.Options.TcpPort</strong></div>
+        </div>
+
+        <div class="actions">
+            <a class="btn secondary small" href="/api/ping" target="_blank" rel="noopener">Tester l'API REST</a>
+            <a class="btn secondary small" asp-page="/Reseau">Voir les clients connectés</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-head">
+            <h2>Se connecter à un autre serveur</h2>
+            <span class="badge">IP + port</span>
+        </div>
+        <p class="muted">
+            Saisissez l'adresse IPv4 du poste serveur et son port HTTP, puis testez la connexion
+            ou ouvrez directement l'application de ce serveur.
+        </p>
+
+        <form id="connexionForm"
+              class="cnx-form"
+              data-default-host="@currentAddress"
+              data-default-port="@Model.Options.HttpPort"
+              data-default-tcp="@Model.Options.TcpPort">
+            <div class="row">
+                <div class="field cnx-host-field">
+                    <label for="serverHost">Adresse IP ou nom du serveur</label>
+                    <input type="text" id="serverHost" name="serverHost" value="@currentAddress"
+                           placeholder="192.168.1.25" inputmode="decimal" autocomplete="off" required />
+                </div>
+                <div class="field">
+                    <label for="serverPort">Port HTTP</label>
+                    <input type="number" id="serverPort" name="serverPort" value="@Model.Options.HttpPort"
+                           min="1" max="65535" inputmode="numeric" required />
+                </div>
+            </div>
+            <div class="field">
+                <label for="serverTcpPort">Port TCP (client C#)</label>
+                <input type="number" id="serverTcpPort" name="serverTcpPort" value="@Model.Options.TcpPort"
+                       min="1" max="65535" inputmode="numeric" />
+            </div>
+            <div class="cnx-actions">
+                <button class="btn" type="submit" id="testServer">Tester la connexion</button>
+                <button class="btn secondary" type="button" id="openServer">Ouvrir ce serveur</button>
+            </div>
+        </form>
+
+        <div id="cnxStatus" class="cnx-status" role="status" aria-live="polite" hidden></div>
+
+        <div id="cnxResult" class="cnx-result">
+            <div class="kv">
+                <div><span>Machine</span><strong data-field="machine">—</strong></div>
+                <div><span>Version</span><strong data-field="version">—</strong></div>
+                <div><span>Port TCP</span><strong data-field="tcp">—</strong></div>
+                <div><span>Clients TCP</span><strong data-field="clients">—</strong></div>
+            </div>
+            <p class="muted mono" data-field="url"></p>
+        </div>
+
+        <p class="cnx-hint">
+            Le téléphone et le PC doivent être sur le <strong>même Wi-Fi / LAN</strong>.
+            Si le test échoue : vérifiez l'adresse IP affichée par le serveur, puis autorisez
+            les ports <span class="mono">@Model.Options.HttpPort</span> et
+            <span class="mono">@Model.Options.TcpPort</span> dans le pare-feu Windows
+            (<span class="mono">autoriser-pare-feu.bat</span>).
+        </p>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-head">
+        <h2>Trois façons de relier deux postes</h2>
+        <span class="badge">Architecture client-serveur</span>
+    </div>
+
+    <div class="grid cnx-modes">
+        <div class="mini-card">
+            <span class="step-n">1</span>
+            <h3>PC → PC</h3>
+            <p>Le serveur tourne sur le PC principal. Sur le second PC, le client console C# se connecte au port TCP.</p>
+            <pre class="code">run-client.bat @Model.PrimaryAddress @Model.Options.TcpPort</pre>
+        </div>
+        <div class="mini-card">
+            <span class="step-n">2</span>
+            <h3>Téléphone → PC</h3>
+            <p>Le téléphone ouvre l'interface web responsive dans son navigateur, puis peut l'installer comme application (PWA).</p>
+            <pre class="code">http://@Model.PrimaryAddress:@Model.Options.HttpPort</pre>
+        </div>
+        <div class="mini-card">
+            <span class="step-n">3</span>
+            <h3>Téléphone ↔ téléphone</h3>
+            <p>Les deux téléphones se connectent au <strong>même serveur</strong> et partagent les mêmes projets, sous-réseaux et équipements.</p>
+            <p class="muted">Le serveur central évite les problèmes de synchronisation entre les deux appareils.</p>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-head">
+        <h2>Installer IP MASTER sur le téléphone</h2>
+        <span class="badge">PWA</span>
+    </div>
+    <div class="grid two tight">
+        <div>
+            <ol class="cnx-steps">
+                <li>Connecter le téléphone au même Wi-Fi que le serveur.</li>
+                <li>Ouvrir <span class="mono">@httpUrl</span> dans Chrome / Edge / Safari.</li>
+                <li>Menu du navigateur → <strong>« Installer l'application »</strong> ou <strong>« Ajouter à l'écran d'accueil »</strong>.</li>
+                <li>L'application s'ouvre ensuite en plein écran, avec la même adresse serveur.</li>
+            </ol>
+        </div>
+        <div class="mini-card">
+            <h4>Bon à savoir</h4>
+            <p class="muted">
+                L'installation PWA complète (service worker) nécessite HTTPS ou <span class="mono">localhost</span>
+                selon les navigateurs. Sur un réseau local en HTTP, l'ajout à l'écran d'accueil reste
+                possible et l'application fonctionne normalement.
+            </p>
+            <p class="muted">
+                Le serveur doit rester allumé : les données sont stockées dans
+                <span class="mono">App_Data/ipmaster.db</span> sur le poste serveur.
+            </p>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/connexion.js" asp-append-version="true"></script>
+}
